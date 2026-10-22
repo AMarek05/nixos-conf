@@ -92,6 +92,9 @@ writeShellApplication {
     # Data directory -> server name, for the snapshot picker.
     DATA_DIR_MAP=${lib.escapeShellArg dataDirMap}
 
+    # PID of the background journalctl, empty when nothing is being followed.
+    FOLLOWER=""
+
     usage() {
       cat <<EOF
     Usage: mc-manage <command>
@@ -159,7 +162,7 @@ writeShellApplication {
 
     cmd_switch() {
       local target="$1"
-      local name unit old_unit="" follower="" since
+      local name unit old_unit="" since
 
       if [ -z "$target" ]; then
         echo "mc-manage: switch needs a server name" >&2
@@ -187,17 +190,13 @@ writeShellApplication {
 
       # Follow the running server while it shuts down, so the switch shows its exit.
       if [ -n "$old_unit" ] && [ "$old_unit" != "''${UNITS[$target]}" ]; then
-        journalctl --unit "$old_unit" --follow --no-pager &
-        follower=$!
+        follow_unit "$old_unit"
       fi
 
       # Starting the target stops the running one, they conflict.
       systemctl start "''${UNITS[$target]}"
 
-      if [ -n "$follower" ]; then
-        kill "$follower" 2>/dev/null || true
-        wait "$follower" 2>/dev/null || true
-      fi
+      unfollow_unit
 
       printf '%s\n' "$target" >"$STATE_FILE"
       echo "Switched to $target (''${DESCRIPTIONS[$target]})"
@@ -224,22 +223,38 @@ writeShellApplication {
       systemctl "$action" "''${UNITS[$target]}"
     }
 
+    # `systemctl start` blocks, so stream the unit's journal while it works.
+    follow_unit() {
+      journalctl --unit "$1" --follow --no-pager &
+      FOLLOWER=$!
+    }
+
+    unfollow_unit() {
+      [ -n "$FOLLOWER" ] || return 0
+      kill "$FOLLOWER" 2>/dev/null || true
+      wait "$FOLLOWER" 2>/dev/null || true
+      FOLLOWER=""
+    }
+
     cmd_backup() {
       require_backup
       require_root "backup"
       require_repo_mounted
 
-      local since
-      since=$(date +%s)
+      local rc=0
+
+      follow_unit "$BACKUP_UNIT"
+      echo "Starting $BACKUP_UNIT, journal follows below."
 
       # Start the unit, not restic, so the flush runs exactly as it does on the timer.
-      if ! systemctl start "$BACKUP_UNIT"; then
+      systemctl start "$BACKUP_UNIT" || rc=$?
+
+      unfollow_unit
+
+      if [ "$rc" -ne 0 ]; then
         echo "mc-manage: the backup failed" >&2
-        journalctl --unit "$BACKUP_UNIT" --since "@$since" --no-pager >&2
         exit 1
       fi
-
-      journalctl --unit "$BACKUP_UNIT" --since "@$since" --no-pager
     }
 
     # One line per snapshot: the full id, then what the picker shows.
