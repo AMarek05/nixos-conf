@@ -41,7 +41,10 @@ let
   # The container CLI, so the backup scripts talk to the same podman the
   # containers were started with.
   backendPackage =
-    if backend == "podman" then config.virtualisation.podman.package else config.virtualisation.docker.package;
+    if backend == "podman" then
+      config.virtualisation.podman.package
+    else
+      config.virtualisation.docker.package;
 
   backendExe = lib.getExe backendPackage;
 
@@ -59,11 +62,15 @@ let
   secretPath = if hasSecret then config.sops.secrets.${cfg.backup.secretName}.path else null;
 
   # Only one server runs, so only the running one needs its world flushed
-  # before the backup and unlocked after it. Both hooks use this same lookup,
-  # so the instance that was quiesced is the one that gets un-quiesced.
+  # before the backup and unlocked after it. The prepare hook records which
+  # instance it quiesced, so the cleanup hook un-quiesces that same one even
+  # if the active server changed while the backup ran.
   activeServerLookup = lib.concatMapStringsSep "\n" (
-    name: ''if [ -z "$server" ] && systemctl is-active --quiet "${unitOf name}.service"; then server="${name}"; fi''
+    name:
+    ''if [ -z "$server" ] && systemctl is-active --quiet "${unitOf name}.service"; then server="${name}"; fi''
   ) names;
+
+  quiesceRecord = "${cfg.stateDir}/backup-quiesced-server";
 
   # `services.restic.backups.<name>.backupPrepareCommand` takes the body of
   # the script, and restic writes it out verbatim, so it needs its own shebang.
@@ -76,10 +83,14 @@ let
     server=""
     ${activeServerLookup}
 
+    rm -f ${lib.escapeShellArg quiesceRecord}
+
     if [ -z "$server" ]; then
       echo "No active server; continuing snapshot."
       exit 0
     fi
+
+    echo "$server" >${lib.escapeShellArg quiesceRecord}
 
     echo "Locking world writes on: $server"
     ${backendExe} exec "$server" rcon-cli "say [Server] Starting local backup..." || true
@@ -93,7 +104,10 @@ let
     set -euo pipefail
 
     server=""
-    ${activeServerLookup}
+    if [ -f ${lib.escapeShellArg quiesceRecord} ]; then
+      server=$(cat ${lib.escapeShellArg quiesceRecord})
+      rm -f ${lib.escapeShellArg quiesceRecord}
+    fi
 
     if [ -z "$server" ]; then
       exit 0
@@ -296,6 +310,16 @@ in
         message = ''
           nixosModules.minecraft.backup is enabled, but the sops secret
           "${cfg.backup.secretName}" is not declared in this evaluation.
+        '';
+      }
+      {
+        # Without the mount point the backup disk is unguarded, and restic
+        # would initialize an empty repository on the root filesystem.
+        assertion = !cfg.backup.enable || !cfg.backup.initialize || cfg.backup.mountPoint != null;
+        message = ''
+          nixosModules.minecraft.backup.initialize is on without a backup.mountPoint,
+          so an unmounted repository disk would be initialized as an empty repository
+          on the root filesystem. Set backup.mountPoint, or turn initialize off.
         '';
       }
     ];

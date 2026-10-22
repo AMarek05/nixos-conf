@@ -47,7 +47,12 @@ let
 
   # Data directory -> server name, so the snapshot picker can name the servers
   # a snapshot covers instead of showing bare paths.
-  dataDirMap = builtins.toJSON (lib.mapAttrs' (name: dir: { name = dir; value = name; }) dataDirs);
+  dataDirMap = builtins.toJSON (
+    lib.mapAttrs' (name: dir: {
+      name = dir;
+      value = name;
+    }) dataDirs
+  );
 in
 writeShellApplication {
   name = "mc-manage";
@@ -247,7 +252,7 @@ writeShellApplication {
       require_backup
       require_root "restore"
 
-      local name dir selected id confirm staged
+      local name dir selected id confirm
       local -a targets=()
 
       if [ "$#" -eq 0 ]; then
@@ -315,6 +320,8 @@ writeShellApplication {
         # the same filesystem instead of filling up /tmp.
         staged=$(mktemp -d "$(dirname "$dir")/.mc-restore-XXXXXX")
         # A failure part way through must not leave the staged copy behind.
+        # `staged` is deliberately not local: the trap runs after this function
+        # has returned, where a local would be unbound under `set -u`.
         trap 'rm -rf "$staged"' EXIT
 
         echo "==> Restoring $name from snapshot $id..."
