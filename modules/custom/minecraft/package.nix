@@ -99,6 +99,7 @@ writeShellApplication {
     Commands:
       status              List the declared servers, the active one marked with *
       switch <server>     Switch to <server>, showing the logs of both servers
+      start|stop|restart  Act on the selected server, leaving the selection alone
       backup              Run a backup of the server data now
       snapshots           List the snapshots in the backup repository
       restore <server>... Restore server data from a snapshot, picked with fzf
@@ -203,6 +204,24 @@ writeShellApplication {
 
       # Then follow the new server as it comes up. Ctrl-C to stop watching.
       journalctl --unit "''${UNITS[$target]}" --since "@$since" --follow --no-pager
+    }
+
+    cmd_selected() {
+      local action="$1" target
+      target=$(active_server)
+
+      if [ -z "$target" ]; then
+        echo "mc-manage: no server selected, use: mc-manage switch <server>" >&2
+        exit 1
+      fi
+
+      if [ -z "''${UNITS[$target]+x}" ]; then
+        echo "mc-manage: selected server '$target' is not declared" >&2
+        exit 1
+      fi
+
+      require_root "$action"
+      systemctl "$action" "''${UNITS[$target]}"
     }
 
     cmd_backup() {
@@ -329,7 +348,16 @@ writeShellApplication {
         trap - EXIT
       done
 
-      echo "Restore complete. Start a server with: mc-manage switch <server>"
+      local resume
+      resume=$(active_server)
+      if [ -n "$resume" ]; then
+        read -rp "Restore complete. Start $resume now? [y/N]: " confirm || confirm=""
+        if [[ "$confirm" =~ ^[Yy]$ ]]; then
+          systemctl start "''${UNITS[$resume]}"
+        fi
+      else
+        echo "Restore complete. Select a server with: mc-manage switch <server>"
+      fi
     }
 
     cmd_repo() {
@@ -383,6 +411,9 @@ writeShellApplication {
       switch)
         shift
         cmd_switch "''${1-}"
+        ;;
+      start | stop | restart)
+        cmd_selected "$1"
         ;;
       backup)
         cmd_backup
