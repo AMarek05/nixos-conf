@@ -356,7 +356,17 @@ in
       }
       // lib.optionalAttrs (cfg.backup.enable && cfg.backup.mountPoint != null) {
         # A missing disk must not be mistaken for an empty repository.
+        #
+        # The mount is `nofail`, so the disk may still be coming up when the
+        # timer fires - and with `Persistent` a run missed while the machine
+        # was off fires right after boot. Ordering the unit after the mount
+        # means the condition is evaluated against a settled filesystem
+        # rather than against a directory that is about to be covered.
+        # `Requires` (not just `After`) so a failed mount does not leave the
+        # unit queued indefinitely.
         "restic-backups-${resticBackupName}" = {
+          after = [ "${utils.escapeSystemdPath cfg.backup.mountPoint}.mount" ];
+          requires = [ "${utils.escapeSystemdPath cfg.backup.mountPoint}.mount" ];
           unitConfig.ConditionPathIsMountPoint = cfg.backup.mountPoint;
         };
       };
