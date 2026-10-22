@@ -1,16 +1,29 @@
 # modules/custom/minecraft/package.nix
 #
 # `mc-manage` — switches between the Minecraft servers declared in
-# `nixosModules.minecraft.servers` and reports their state. The server list is
-# interpolated at build time, so the tool follows the declared servers.
+# `nixosModules.minecraft.servers`, reports their state, and drives the restic
+# backups of the server data. The server list is interpolated at build time, so
+# the tool follows the declared servers.
 {
   lib,
   servers,
   backend,
   activeServerFile,
+  dataDirs,
+  dataUid,
+  dataGid,
+  backupEnabled,
+  backupRepository,
+  backupPasswordFile,
+  backupMountPoint,
+  backupUnit,
   writeShellApplication,
   systemd,
   coreutils,
+  restic,
+  jq,
+  fzf,
+  gawk,
   ...
 }:
 let
@@ -24,17 +37,29 @@ let
     name: "  [${lib.escapeShellArg name}]=${lib.escapeShellArg "${backend}-${name}"}"
   ) names;
 
+  dataDirArray = lib.concatMapStringsSep "\n" (
+    name: "  [${lib.escapeShellArg name}]=${lib.escapeShellArg dataDirs.${name}}"
+  ) names;
+
   # Associative arrays have no defined iteration order, so the listing would
   # come out shuffled without this.
   nameArray = lib.concatMapStringsSep "\n" (name: "  ${lib.escapeShellArg name}") names;
+
+  # Data directory -> server name, so the snapshot picker can name the servers
+  # a snapshot covers instead of showing bare paths.
+  dataDirMap = builtins.toJSON (lib.mapAttrs' (name: dir: { name = dir; value = name; }) dataDirs);
 in
 writeShellApplication {
   name = "mc-manage";
   runtimeInputs = [
     systemd
     coreutils
+    restic
+    jq
+    fzf
+    gawk
   ];
-  meta.description = "Switch between the declared Minecraft servers.";
+  meta.description = "Switch between the declared Minecraft servers and manage their backups.";
 
   text = ''
     declare -A DESCRIPTIONS=(
@@ -45,20 +70,39 @@ writeShellApplication {
     ${unitArray}
     )
 
+    declare -A DATA_DIRS=(
+    ${dataDirArray}
+    )
+
     SERVERS=(
     ${nameArray}
     )
 
     STATE_FILE=${lib.escapeShellArg activeServerFile}
+    DATA_UID=${lib.escapeShellArg (toString dataUid)}
+    DATA_GID=${lib.escapeShellArg (toString dataGid)}
+
+    BACKUP_ENABLED=${lib.escapeShellArg (lib.boolToString backupEnabled)}
+    BACKUP_REPOSITORY=${lib.escapeShellArg backupRepository}
+    BACKUP_PASSWORD_FILE=${lib.escapeShellArg backupPasswordFile}
+    BACKUP_MOUNT_POINT=${lib.escapeShellArg backupMountPoint}
+    BACKUP_UNIT=${lib.escapeShellArg backupUnit}
+
+    # Data directory -> server name, for the snapshot picker.
+    DATA_DIR_MAP=${lib.escapeShellArg dataDirMap}
 
     usage() {
       cat <<EOF
     Usage: mc-manage <command>
 
     Commands:
-      status           List the declared servers, the active one marked with *
-      switch <server>  Switch to <server>, showing the logs of both servers
-      help             Show this message
+      status              List the declared servers, the active one marked with *
+      switch <server>     Switch to <server>, showing the logs of both servers
+      backup              Run a backup of the server data now
+      snapshots           List the snapshots in the backup repository
+      restore <server>... Restore server data from a snapshot, picked with fzf
+      repo                Show the backup repository status
+      help                Show this message
     EOF
     }
 
@@ -66,6 +110,37 @@ writeShellApplication {
       if [ -f "$STATE_FILE" ]; then
         cat "$STATE_FILE"
       fi
+    }
+
+    require_root() {
+      if [ "$(id -u)" -ne 0 ]; then
+        echo "mc-manage: $1 needs root, run: sudo mc-manage $1" >&2
+        exit 1
+      fi
+    }
+
+    require_backup() {
+      if [ "$BACKUP_ENABLED" != "true" ]; then
+        echo "mc-manage: backups are not configured on this host" >&2
+        exit 1
+      fi
+    }
+
+    # The repository lives on a disk that can fail to mount. Backing up to the
+    # empty directory it leaves behind would silently create a second, empty
+    # repository on the root filesystem.
+    require_repo_mounted() {
+      if [ -z "$BACKUP_MOUNT_POINT" ]; then
+        return 0
+      fi
+      if [ "$(stat -c %d "$BACKUP_MOUNT_POINT")" = "$(stat -c %d "$(dirname "$BACKUP_MOUNT_POINT")")" ]; then
+        echo "mc-manage: $BACKUP_MOUNT_POINT is not a mount point, refusing to back up" >&2
+        exit 1
+      fi
+    }
+
+    restic_cmd() {
+      restic -r "$BACKUP_REPOSITORY" --password-file "$BACKUP_PASSWORD_FILE" "$@" </dev/null
     }
 
     cmd_status() {
@@ -98,10 +173,7 @@ writeShellApplication {
         exit 1
       fi
 
-      if [ "$(id -u)" -ne 0 ]; then
-        echo "mc-manage: switching needs root, run: sudo mc-manage switch $target" >&2
-        exit 1
-      fi
+      require_root "switch $target"
 
       since=$(date +%s)
 
@@ -135,6 +207,182 @@ writeShellApplication {
       journalctl --unit "''${UNITS[$target]}" --since "@$since" --follow --no-pager
     }
 
+    cmd_backup() {
+      require_backup
+      require_root "backup"
+      require_repo_mounted
+
+      local since
+      since=$(date +%s)
+
+      # The service does the world flush, the backup and the unlock, exactly
+      # like the timer does.
+      if ! systemctl start "$BACKUP_UNIT"; then
+        echo "mc-manage: the backup failed" >&2
+        journalctl --unit "$BACKUP_UNIT" --since "@$since" --no-pager >&2
+        exit 1
+      fi
+
+      journalctl --unit "$BACKUP_UNIT" --since "@$since" --no-pager
+    }
+
+    # One line per snapshot: the full id, then what the picker shows.
+    snapshot_rows() {
+      restic_cmd snapshots --json | jq -r --argjson map "$DATA_DIR_MAP" '
+        sort_by(.time) | reverse | .[] |
+        [ .id,
+          .short_id,
+          (.time[0:19] | sub("T"; " ")),
+          ([ .paths[] | ($map[.] // .) ] | join(", ")) ] | @tsv'
+    }
+
+    cmd_snapshots() {
+      require_backup
+      require_root "snapshots"
+
+      snapshot_rows | gawk -F'\t' '{ printf "%-10s %-20s %-24s %s\n", $2, $3, $4, $1 }'
+    }
+
+    cmd_restore() {
+      require_backup
+      require_root "restore"
+
+      local name dir selected id confirm staged
+      local -a targets=()
+
+      if [ "$#" -eq 0 ]; then
+        # No servers named, so pick them.
+        local picked
+        picked=$(printf '%s\n' "''${SERVERS[@]}" | fzf --header="Select the servers to restore (Tab for several, ESC to cancel)" --reverse --multi) || true
+        if [ -z "$picked" ]; then
+          echo "No server selected. Aborting."
+          exit 0
+        fi
+        while IFS= read -r name; do
+          [ -n "$name" ] && targets+=("$name")
+        done <<<"$picked"
+      else
+        targets=("$@")
+      fi
+
+      for name in "''${targets[@]}"; do
+        if [ -z "''${UNITS[$name]+x}" ]; then
+          echo "mc-manage: unknown server '$name'" >&2
+          echo "Known servers: ''${SERVERS[*]}" >&2
+          exit 1
+        fi
+      done
+
+      # Fail early if the repository cannot be read.
+      restic_cmd snapshots --json >/dev/null
+
+      if ! selected=$(snapshot_rows | fzf --delimiter=$'\t' --with-nth=2.. \
+        --header="Select a snapshot to restore (ESC to cancel)" --reverse); then
+        echo "No snapshot selected. Aborting."
+        exit 0
+      fi
+
+      if [ -z "$selected" ]; then
+        echo "No snapshot selected. Aborting."
+        exit 0
+      fi
+
+      id=$(printf '%s\n' "$selected" | cut -f1)
+
+      echo "Selected snapshot: $id"
+      for name in "''${targets[@]}"; do
+        dir="''${DATA_DIRS[$name]}"
+        echo "  $name -> $dir"
+      done
+
+      read -rp "WARNING: This overwrites the server data. Continue? [y/N]: " confirm || confirm=""
+      if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+        echo "Aborted."
+        exit 0
+      fi
+
+      # The servers must not write while the data is being restored.
+      for name in "''${SERVERS[@]}"; do
+        systemctl stop "''${UNITS[$name]}" 2>/dev/null || true
+      done
+
+      for name in "''${targets[@]}"; do
+        dir="''${DATA_DIRS[$name]}"
+
+        # Restoring straight to the target would also re-own the parent
+        # directories it walks down, so stage it and move it into place.
+        # The staging directory sits next to the target, so the copy stays on
+        # the same filesystem instead of filling up /tmp.
+        staged=$(mktemp -d "$(dirname "$dir")/.mc-restore-XXXXXX")
+        # A failure part way through must not leave the staged copy behind.
+        trap 'rm -rf "$staged"' EXIT
+
+        echo "==> Restoring $name from snapshot $id..."
+        if ! restic_cmd restore "$id" --target "$staged" --include "$dir"; then
+          echo "mc-manage: the restore of $name reported an error, checking the result" >&2
+        fi
+
+        if [ ! -d "$staged$dir" ]; then
+          echo "mc-manage: the snapshot has no data for $name, nothing restored" >&2
+          exit 1
+        fi
+
+        # The `chown` below is what settles the ownership; `install` only
+        # makes sure the directory is there, so it must not abort the restore.
+        install -d -o "$DATA_UID" -g "$DATA_GID" "$dir" || true
+        cp -a "$staged$dir/." "$dir/"
+        chown -R "$DATA_UID:$DATA_GID" "$dir"
+        rm -rf "$staged"
+        trap - EXIT
+      done
+
+      echo "Restore complete. Start a server with: mc-manage switch <server>"
+    }
+
+    cmd_repo() {
+      require_backup
+      require_root "repo"
+
+      local json stats count last last_time paths dir name covered size
+
+      json=$(restic_cmd snapshots --json)
+      stats=$(restic_cmd stats --mode raw-data --json 2>/dev/null || echo '{}')
+
+      count=$(printf '%s' "$json" | jq 'length')
+      last=$(printf '%s' "$json" | jq -r 'sort_by(.time) | last | .short_id // "-"')
+      last_time=$(printf '%s' "$json" | jq -r 'sort_by(.time) | last | .time[0:19] // "-" | sub("T"; " ")')
+      paths=$(printf '%s' "$json" | jq -r 'sort_by(.time) | last | .paths[]? // empty')
+
+      echo "Repository:  $BACKUP_REPOSITORY"
+      echo "Snapshots:   $count"
+      echo "Last backup: $last_time ($last)"
+
+      size=$(printf '%s' "$stats" | jq -r '.total_size // 0')
+      echo "Repo size:   $(numfmt --to=iec --suffix=B "$size")"
+
+      local uncompressed blobs ratio
+      uncompressed=$(printf '%s' "$stats" | jq -r '.total_uncompressed_size // 0')
+      blobs=$(printf '%s' "$stats" | jq -r '.total_blob_count // 0')
+      ratio=$(printf '%s' "$stats" | jq -r '.compression_ratio // 0 | . * 100 | round')
+      echo "Uncompressed: $(numfmt --to=iec --suffix=B "$uncompressed")"
+      echo "Blobs:        $blobs"
+      echo "Compression:  ''${ratio}%"
+
+      echo
+      echo "Server coverage in the latest snapshot:"
+      for name in "''${SERVERS[@]}"; do
+        dir="''${DATA_DIRS[$name]}"
+        covered="NO"
+        while IFS= read -r path; do
+          if [ "$path" = "$dir" ]; then
+            covered="yes"
+            break
+          fi
+        done <<<"$paths"
+        printf '  %-12s %-45s %s\n' "$name" "$dir" "$covered"
+      done
+    }
+
     case "''${1-}" in
       status)
         cmd_status
@@ -142,6 +390,19 @@ writeShellApplication {
       switch)
         shift
         cmd_switch "''${1-}"
+        ;;
+      backup)
+        cmd_backup
+        ;;
+      snapshots)
+        cmd_snapshots
+        ;;
+      restore)
+        shift
+        cmd_restore "$@"
+        ;;
+      repo)
+        cmd_repo
         ;;
       help | --help | -h)
         usage

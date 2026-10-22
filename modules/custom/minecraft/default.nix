@@ -4,8 +4,8 @@
 # conflict with each other and are ordered against each other, so starting one
 # stops the other before it can fail to bind the shared host port.
 #
-# `mc-manage` switches the active server and records the choice, restored on
-# boot.
+# `mc-manage` switches the active server, records the choice, restores it on
+# boot, and drives the restic backups of the server data.
 #
 #   imports = [ lib.my.modules.minecraft ];
 #   nixosModules.minecraft.enable = true;
@@ -13,10 +13,13 @@
   config,
   lib,
   pkgs,
+  utils,
   ...
 }:
 let
   cfg = config.nixosModules.minecraft;
+
+  inherit (utils.systemdUtils.unitOptions) unitOption;
 
   names = lib.attrNames cfg.servers;
 
@@ -34,6 +37,72 @@ let
   # old one has to be fully stopped before the new one starts. Ordering by
   # name keeps the graph acyclic - mutual `After=` would be a cycle.
   afterOf = name: map (other: "${unitOf other}.service") (lib.filter (n: n < name) names);
+
+  # The container CLI, so the backup scripts talk to the same podman the
+  # containers were started with.
+  backendPackage =
+    if backend == "podman" then config.virtualisation.podman.package else config.virtualisation.docker.package;
+
+  backendExe = lib.getExe backendPackage;
+
+  # The restic backup of the server data. The name is shared with the service
+  # the module creates, so `mc-manage backup` can start it.
+  resticBackupName = "minecraft-local";
+
+  # The sops secret holding the repository password. The secret has to be
+  # declared in the same evaluation, which the assertion below checks.
+  hasSecret =
+    config ? sops
+    && builtins.hasAttr "secrets" config.sops
+    && builtins.hasAttr cfg.backup.secretName config.sops.secrets;
+
+  secretPath = if hasSecret then config.sops.secrets.${cfg.backup.secretName}.path else null;
+
+  # Only one server runs, so only the running one needs its world flushed
+  # before the backup and unlocked after it. Both hooks use this same lookup,
+  # so the instance that was quiesced is the one that gets un-quiesced.
+  activeServerLookup = lib.concatMapStringsSep "\n" (
+    name: ''if [ -z "$server" ] && systemctl is-active --quiet "${unitOf name}.service"; then server="${name}"; fi''
+  ) names;
+
+  # `services.restic.backups.<name>.backupPrepareCommand` takes the body of
+  # the script, and restic writes it out verbatim, so it needs its own shebang.
+  # The unit's PATH is the restic service's, which has no podman in it, hence
+  # the absolute path to the container CLI.
+  prepareScript = ''
+    #!${pkgs.bash}/bin/bash
+    set -euo pipefail
+
+    server=""
+    ${activeServerLookup}
+
+    if [ -z "$server" ]; then
+      echo "No active server; continuing snapshot."
+      exit 0
+    fi
+
+    echo "Locking world writes on: $server"
+    ${backendExe} exec "$server" rcon-cli "say [Server] Starting local backup..." || true
+    ${backendExe} exec "$server" rcon-cli "save-off" || true
+    ${backendExe} exec "$server" rcon-cli "save-all flush" || true
+    sleep 3
+  '';
+
+  cleanupScript = ''
+    #!${pkgs.bash}/bin/bash
+    set -euo pipefail
+
+    server=""
+    ${activeServerLookup}
+
+    if [ -z "$server" ]; then
+      exit 0
+    fi
+
+    echo "Re-enabling world writes on: $server"
+    ${backendExe} exec "$server" rcon-cli "save-on" || true
+    ${backendExe} exec "$server" rcon-cli "say [Server] Local backup complete!" || true
+  '';
 in
 {
   options.nixosModules.minecraft = {
@@ -72,6 +141,88 @@ in
       '';
     };
 
+    dataUid = lib.mkOption {
+      type = lib.types.int;
+      default = 1000;
+      description = "UID owning the server data directories.";
+    };
+
+    dataGid = lib.mkOption {
+      type = lib.types.int;
+      default = 1000;
+      description = "GID owning the server data directories.";
+    };
+
+    backup = {
+      enable = lib.mkEnableOption "Restic backups of the Minecraft server data";
+
+      repository = lib.mkOption {
+        type = lib.types.str;
+        default = "/mnt/backup/minecraft-restic";
+        description = "Restic repository holding the server data.";
+      };
+
+      secretName = lib.mkOption {
+        type = lib.types.str;
+        default = "restic-password";
+        description = ''
+          Name of the sops secret holding the repository password. The secret
+          must be declared in the same evaluation.
+        '';
+      };
+
+      mountPoint = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = ''
+          Mount point the repository lives on. When set, the backup is skipped
+          unless that path is a mount point, so a disk that failed to mount
+          cannot be mistaken for an empty repository.
+        '';
+      };
+
+      initialize = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Create the repository if it does not exist. Only safe together with
+          `mountPoint`, which keeps an unmounted disk from being initialized
+          as an empty repository on the root filesystem.
+        '';
+      };
+
+      exclude = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          "*.log"
+          "*.log.gz"
+          "crash-reports"
+          "backups"
+          "cache"
+        ];
+        description = "Patterns excluded from the backup.";
+      };
+
+      pruneOpts = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          "--keep-daily 7"
+          "--keep-weekly 4"
+          "--keep-monthly 6"
+        ];
+        description = "Retention options passed to `restic forget --prune`.";
+      };
+
+      timerConfig = lib.mkOption {
+        type = lib.types.nullOr (lib.types.attrsOf unitOption);
+        default = {
+          OnCalendar = "*-*-* 03:00:00";
+          Persistent = true;
+        };
+        description = "When the backup runs. Null disables the timer.";
+      };
+    };
+
     servers = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule (
@@ -80,7 +231,7 @@ in
               description = lib.mkOption {
                 type = lib.types.str;
                 default = name;
-                description = "Human readable name of the server, shown by `mc-manage list`.";
+                description = "Human readable name of the server, shown by `mc-manage status`.";
               };
 
               image = lib.mkOption {
@@ -123,6 +274,13 @@ in
         servers = cfg.servers;
         inherit (cfg) activeServerFile;
         inherit backend;
+        dataDirs = lib.mapAttrs (name: server: dataDirOf name server) cfg.servers;
+        inherit (cfg) dataUid dataGid;
+        backupEnabled = cfg.backup.enable;
+        backupRepository = if cfg.backup.enable then cfg.backup.repository else "";
+        backupPasswordFile = if cfg.backup.enable && secretPath != null then secretPath else "";
+        backupMountPoint = if cfg.backup.enable then (cfg.backup.mountPoint or "") else "";
+        backupUnit = "restic-backups-${resticBackupName}.service";
       };
       description = ''
         The `mc-manage` derivation. Pin onto `systemd.path` when the tool must
@@ -132,6 +290,16 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = !cfg.backup.enable || hasSecret;
+        message = ''
+          nixosModules.minecraft.backup is enabled, but the sops secret
+          "${cfg.backup.secretName}" is not declared in this evaluation.
+        '';
+      }
+    ];
+
     virtualisation.oci-containers.containers = lib.mapAttrs (name: server: {
       inherit (server) image environment;
 
@@ -185,15 +353,42 @@ in
             '';
           };
         };
+      }
+      // lib.optionalAttrs (cfg.backup.enable && cfg.backup.mountPoint != null) {
+        # A missing disk must not be mistaken for an empty repository.
+        "restic-backups-${resticBackupName}" = {
+          unitConfig.ConditionPathIsMountPoint = cfg.backup.mountPoint;
+        };
       };
 
     systemd.tmpfiles.rules = [
       "d ${cfg.stateDir} 0755 root root - -"
     ]
-    ++ lib.mapAttrsToList (name: server: "d ${dataDirOf name server} 0755 1000 1000 - -") cfg.servers;
+    ++ lib.mapAttrsToList (
+      name: server: "d ${dataDirOf name server} 0755 ${toString cfg.dataUid} ${toString cfg.dataGid} - -"
+    ) cfg.servers;
 
     # Publishing a port bypasses the firewall, so it has to be opened here.
     networking.firewall.allowedTCPPorts = [ cfg.port ];
+
+    services.restic.backups.${resticBackupName} = lib.mkIf cfg.backup.enable {
+      inherit (cfg.backup) initialize;
+
+      repository = cfg.backup.repository;
+      passwordFile = secretPath;
+
+      # Derived from the declared servers, so a new server is backed up
+      # without touching this file.
+      paths = map (name: dataDirOf name cfg.servers.${name}) names;
+
+      exclude = cfg.backup.exclude;
+      pruneOpts = cfg.backup.pruneOpts;
+
+      backupPrepareCommand = prepareScript;
+      backupCleanupCommand = cleanupScript;
+
+      timerConfig = cfg.backup.timerConfig;
+    };
 
     environment.systemPackages = [ cfg.package ];
   };
