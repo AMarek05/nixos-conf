@@ -1,11 +1,7 @@
 # modules/custom/minecraft/default.nix
 #
-# Minecraft servers as OCI containers. Only one is active at a time: they
-# conflict with each other and are ordered against each other, so starting one
-# stops the other before it can fail to bind the shared host port.
-#
-# `mc-manage` switches the active server, records the choice, restores it on
-# boot, and drives the restic backups of the server data.
+# Minecraft servers as OCI containers. Only one runs at a time, so they share
+# a host port and conflict with each other; `mc-manage` switches between them.
 #
 #   imports = [ lib.my.modules.minecraft ];
 #   nixosModules.minecraft.enable = true;
@@ -33,13 +29,10 @@ let
 
   conflictsOf = name: map (other: "${unitOf other}.service") (lib.filter (n: n != name) names);
 
-  # `Conflicts=` carries no ordering, and the servers share a host port, so the
-  # old one has to be fully stopped before the new one starts. Ordering by
-  # name keeps the graph acyclic - mutual `After=` would be a cycle.
+  # Ordering by name; mutual `After=` would be a cycle.
   afterOf = name: map (other: "${unitOf other}.service") (lib.filter (n: n < name) names);
 
-  # The container CLI, so the backup scripts talk to the same podman the
-  # containers were started with.
+  # The container CLI the servers themselves run under.
   backendPackage =
     if backend == "podman" then
       config.virtualisation.podman.package
@@ -48,12 +41,10 @@ let
 
   backendExe = lib.getExe backendPackage;
 
-  # The restic backup of the server data. The name is shared with the service
-  # the module creates, so `mc-manage backup` can start it.
+  # Name shared with the service the module creates, so `mc-manage backup` can start it.
   resticBackupName = "minecraft-local";
 
-  # The sops secret holding the repository password. The secret has to be
-  # declared in the same evaluation, which the assertion below checks.
+  # The secret has to be declared in the same evaluation, which the assertion below checks.
   hasSecret =
     config ? sops
     && builtins.hasAttr "secrets" config.sops
@@ -61,10 +52,7 @@ let
 
   secretPath = if hasSecret then config.sops.secrets.${cfg.backup.secretName}.path else null;
 
-  # Only one server runs, so only the running one needs its world flushed
-  # before the backup and unlocked after it. The prepare hook records which
-  # instance it quiesced, so the cleanup hook un-quiesces that same one even
-  # if the active server changed while the backup ran.
+  # Only the running server is flushed; the record keeps cleanup on that one.
   activeServerLookup = lib.concatMapStringsSep "\n" (
     name:
     ''if [ -z "$server" ] && systemctl is-active --quiet "${unitOf name}.service"; then server="${name}"; fi''
@@ -72,10 +60,7 @@ let
 
   quiesceRecord = "${cfg.stateDir}/backup-quiesced-server";
 
-  # `services.restic.backups.<name>.backupPrepareCommand` takes the body of
-  # the script, and restic writes it out verbatim, so it needs its own shebang.
-  # The unit's PATH is the restic service's, which has no podman in it, hence
-  # the absolute path to the container CLI.
+  # restic writes the hook body verbatim, so it needs its own shebang.
   prepareScript = ''
     #!${pkgs.bash}/bin/bash
     set -euo pipefail
@@ -313,8 +298,6 @@ in
         '';
       }
       {
-        # Without the mount point the backup disk is unguarded, and restic
-        # would initialize an empty repository on the root filesystem.
         assertion = !cfg.backup.enable || !cfg.backup.initialize || cfg.backup.mountPoint != null;
         message = ''
           nixosModules.minecraft.backup.initialize is on without a backup.mountPoint,
@@ -379,15 +362,7 @@ in
         };
       }
       // lib.optionalAttrs (cfg.backup.enable && cfg.backup.mountPoint != null) {
-        # A missing disk must not be mistaken for an empty repository.
-        #
-        # The mount is `nofail`, so the disk may still be coming up when the
-        # timer fires - and with `Persistent` a run missed while the machine
-        # was off fires right after boot. Ordering the unit after the mount
-        # means the condition is evaluated against a settled filesystem
-        # rather than against a directory that is about to be covered.
-        # `Requires` (not just `After`) so a failed mount does not leave the
-        # unit queued indefinitely.
+        # `nofail` disk: after + requires, so the condition sees a settled mount.
         "restic-backups-${resticBackupName}" = {
           after = [ "${utils.escapeSystemdPath cfg.backup.mountPoint}.mount" ];
           requires = [ "${utils.escapeSystemdPath cfg.backup.mountPoint}.mount" ];
@@ -411,8 +386,7 @@ in
       repository = cfg.backup.repository;
       passwordFile = secretPath;
 
-      # Derived from the declared servers, so a new server is backed up
-      # without touching this file.
+      # Derived from the declared servers, so adding one needs no edit here.
       paths = map (name: dataDirOf name cfg.servers.${name}) names;
 
       exclude = cfg.backup.exclude;

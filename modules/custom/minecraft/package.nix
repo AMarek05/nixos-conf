@@ -1,9 +1,7 @@
 # modules/custom/minecraft/package.nix
 #
-# `mc-manage` — switches between the Minecraft servers declared in
-# `nixosModules.minecraft.servers`, reports their state, and drives the restic
-# backups of the server data. The server list is interpolated at build time, so
-# the tool follows the declared servers.
+# `mc-manage` — switches between, reports on, and backs up the servers declared
+# in `nixosModules.minecraft.servers`; the list is interpolated at build time.
 {
   lib,
   servers,
@@ -41,12 +39,10 @@ let
     name: "  [${lib.escapeShellArg name}]=${lib.escapeShellArg dataDirs.${name}}"
   ) names;
 
-  # Associative arrays have no defined iteration order, so the listing would
-  # come out shuffled without this.
+  # Assoc arrays have no iteration order; this keeps the listing stable.
   nameArray = lib.concatMapStringsSep "\n" (name: "  ${lib.escapeShellArg name}") names;
 
-  # Data directory -> server name, so the snapshot picker can name the servers
-  # a snapshot covers instead of showing bare paths.
+  # Data directory -> server name, so the picker shows servers not bare paths.
   dataDirMap = builtins.toJSON (
     lib.mapAttrs' (name: dir: {
       name = dir;
@@ -131,9 +127,7 @@ writeShellApplication {
       fi
     }
 
-    # The repository lives on a disk that can fail to mount. Backing up to the
-    # empty directory it leaves behind would silently create a second, empty
-    # repository on the root filesystem.
+    # Same st_dev-vs-parent test systemd's ConditionPathIsMountPoint makes.
     require_repo_mounted() {
       if [ -z "$BACKUP_MOUNT_POINT" ]; then
         return 0
@@ -190,8 +184,7 @@ writeShellApplication {
         fi
       done
 
-      # Follow the running server while it shuts down, so the switch shows
-      # what the old server says on its way out.
+      # Follow the running server while it shuts down, so the switch shows its exit.
       if [ -n "$old_unit" ] && [ "$old_unit" != "''${UNITS[$target]}" ]; then
         journalctl --unit "$old_unit" --follow --no-pager &
         follower=$!
@@ -220,8 +213,7 @@ writeShellApplication {
       local since
       since=$(date +%s)
 
-      # The service does the world flush, the backup and the unlock, exactly
-      # like the timer does.
+      # Start the unit, not restic, so the flush runs exactly as it does on the timer.
       if ! systemctl start "$BACKUP_UNIT"; then
         echo "mc-manage: the backup failed" >&2
         journalctl --unit "$BACKUP_UNIT" --since "@$since" --no-pager >&2
@@ -314,14 +306,9 @@ writeShellApplication {
       for name in "''${targets[@]}"; do
         dir="''${DATA_DIRS[$name]}"
 
-        # Restoring straight to the target would also re-own the parent
-        # directories it walks down, so stage it and move it into place.
-        # The staging directory sits next to the target, so the copy stays on
-        # the same filesystem instead of filling up /tmp.
+        # Restoring onto the target re-owns parents it walks down; stage alongside it.
         staged=$(mktemp -d "$(dirname "$dir")/.mc-restore-XXXXXX")
-        # A failure part way through must not leave the staged copy behind.
-        # `staged` is deliberately not local: the trap runs after this function
-        # has returned, where a local would be unbound under `set -u`.
+        # Not local: the trap fires after this function, where a local is unbound.
         trap 'rm -rf "$staged"' EXIT
 
         echo "==> Restoring $name from snapshot $id..."
@@ -334,8 +321,7 @@ writeShellApplication {
           exit 1
         fi
 
-        # The `chown` below is what settles the ownership; `install` only
-        # makes sure the directory is there, so it must not abort the restore.
+        # `chown` settles ownership; `install` only ensures the directory exists.
         install -d -o "$DATA_UID" -g "$DATA_GID" "$dir" || true
         cp -a "$staged$dir/." "$dir/"
         chown -R "$DATA_UID:$DATA_GID" "$dir"

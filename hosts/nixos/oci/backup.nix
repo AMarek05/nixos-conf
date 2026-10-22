@@ -1,9 +1,5 @@
-# The restic repository password for the Minecraft server backups.
-#
-# The backup job itself lives in `modules/custom/minecraft`, which derives the
-# paths and the world flush from the declared servers. This file only carries
-# the host-specific facts: the secret, where the repository lives, and the
-# disk it lives on.
+# Host-specific facts for the Minecraft restic backup; the job itself lives in
+# `modules/custom/minecraft`, which derives the paths from the declared servers.
 {
   inputs,
   ...
@@ -17,9 +13,7 @@
   nixosModules.minecraft.backup = {
     enable = true;
 
-    # On the disk below, which is mounted `nofail` - the module guards the
-    # backup with a mount point condition so an unmounted disk cannot be
-    # initialized as an empty repository on the root filesystem.
+    # `nofail` disk; the module guards the backup with a mount point condition.
     repository = "/mnt/backup/minecraft-restic";
     mountPoint = "/mnt/backup";
   };
