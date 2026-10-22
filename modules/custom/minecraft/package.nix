@@ -92,8 +92,20 @@ writeShellApplication {
     # Data directory -> server name, for the snapshot picker.
     DATA_DIR_MAP=${lib.escapeShellArg dataDirMap}
 
-    # PID of the background journalctl, empty when nothing is being followed.
+    # Background journalctl PID and restore staging dir, both cleaned up on exit.
     FOLLOWER=""
+    STAGED=""
+
+    cleanup() {
+      unfollow_unit
+      if [ -n "$STAGED" ]; then
+        rm -rf "$STAGED"
+        STAGED=""
+      fi
+    }
+    trap cleanup EXIT
+    trap 'cleanup; exit 130' INT
+    trap 'cleanup; exit 143' TERM
 
     usage() {
       cat <<EOF
@@ -190,7 +202,7 @@ writeShellApplication {
 
       # Follow the running server while it shuts down, so the switch shows its exit.
       if [ -n "$old_unit" ] && [ "$old_unit" != "''${UNITS[$target]}" ]; then
-        follow_unit "$old_unit"
+        follow_unit "$old_unit" "$since"
       fi
 
       # Starting the target stops the running one, they conflict.
@@ -224,8 +236,10 @@ writeShellApplication {
     }
 
     # `systemctl start` blocks, so stream the unit's journal while it works.
+    # `--since` matters: `--follow` implies `-n 10`, so without it the tail of
+    # the previous run scrolls past before this one writes anything.
     follow_unit() {
-      journalctl --unit "$1" --follow --no-pager &
+      journalctl --unit "$1" --since "@$2" --follow --no-pager &
       FOLLOWER=$!
     }
 
@@ -241,9 +255,10 @@ writeShellApplication {
       require_root "backup"
       require_repo_mounted
 
-      local rc=0
+      local since rc=0
+      since=$(date +%s)
 
-      follow_unit "$BACKUP_UNIT"
+      follow_unit "$BACKUP_UNIT" "$since"
       echo "Starting $BACKUP_UNIT, journal follows below."
 
       # Start the unit, not restic, so the flush runs exactly as it does on the timer.
@@ -341,26 +356,24 @@ writeShellApplication {
         dir="''${DATA_DIRS[$name]}"
 
         # Restoring onto the target re-owns parents it walks down; stage alongside it.
-        staged=$(mktemp -d "$(dirname "$dir")/.mc-restore-XXXXXX")
-        # Not local: the trap fires after this function, where a local is unbound.
-        trap 'rm -rf "$staged"' EXIT
+        STAGED=$(mktemp -d "$(dirname "$dir")/.mc-restore-XXXXXX")
 
         echo "==> Restoring $name from snapshot $id..."
-        if ! restic_cmd restore "$id" --target "$staged" --include "$dir"; then
+        if ! restic_cmd restore "$id" --target "$STAGED" --include "$dir"; then
           echo "mc-manage: the restore of $name reported an error, checking the result" >&2
         fi
 
-        if [ ! -d "$staged$dir" ]; then
+        if [ ! -d "$STAGED$dir" ]; then
           echo "mc-manage: the snapshot has no data for $name, nothing restored" >&2
           exit 1
         fi
 
         # `chown` settles ownership; `install` only ensures the directory exists.
         install -d -o "$DATA_UID" -g "$DATA_GID" "$dir" || true
-        cp -a "$staged$dir/." "$dir/"
+        cp -a "$STAGED$dir/." "$dir/"
         chown -R "$DATA_UID:$DATA_GID" "$dir"
-        rm -rf "$staged"
-        trap - EXIT
+        rm -rf "$STAGED"
+        STAGED=""
       done
 
       local resume
