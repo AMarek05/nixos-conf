@@ -23,5 +23,6 @@
 
   home.packages = with pkgs; [
     vdpauinfo
+    custom.jackify
   ];
 }
