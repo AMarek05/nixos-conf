@@ -1,0 +1,25 @@
+diff --git a/modules/launcher/Content.qml b/modules/launcher/Content.qml
+--- a/modules/launcher/Content.qml
++++ b/modules/launcher/Content.qml
+@@ -87,6 +87,21 @@
+         Keys.onEscapePressed: root.screenState.launcher = false
+ 
+         Keys.onPressed: event => {
++            const isEquals = (event.text === "=" || event.key === Qt.Key_Equal) && !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier));
++            if (isEquals) {
++                const actionPrefix = GlobalConfig.launcher.actionPrefix;
++                const calcPrefix = `${actionPrefix}calc `;
++                if (!text.startsWith(actionPrefix)) {
++                    text = calcPrefix + text;
++                    event.accepted = true;
++                    return;
++                }
++                if (text.startsWith(calcPrefix)) {
++                    event.accepted = true;
++                    return;
++                }
++            }
++
+             if (!GlobalConfig.launcher.vimKeybinds)
+                 return;
+ 

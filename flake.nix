@@ -102,6 +102,7 @@
 
                 patches = {
                   qs = ./patches/quickshell-monitor-fix.patch;
+                  caelestia = ./patches/caelestia-calc-equals.patch;
                 };
               };
             }
