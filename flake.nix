@@ -147,15 +147,21 @@
             }
           )
           (final: prev: {
-            custom = {
-              install-term = final.callPackage ./src/install-term { };
-              image-proxy = final.callPackage ./src/image-proxy/package.nix { };
-              utftex = final.callPackage ./src/utftex { };
-              kanban-tail = final.callPackage ./src/kanban-tail { };
-              hermes-chat = final.callPackage ./src/hermes-chat { };
-              mmx-cli = final.callPackage ./src/mmx-cli { };
-              sqldeveloper = final.callPackage ./src/sqldeveloper { };
-            };
+            custom =
+              let
+                inherit (prev) lib;
+                srcDir = ./src;
+
+                entries = builtins.readDir srcDir;
+              in
+              lib.mapAttrs' (
+                name: type:
+                let
+                  pkgName = if type == "directory" then name else lib.removeSuffix ".nix" name;
+                  path = srcDir + "/${name}";
+                in
+                lib.nameValuePair pkgName (final.callPackage path { })
+              ) entries;
           })
         ];
 
