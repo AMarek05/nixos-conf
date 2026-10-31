@@ -1,5 +1,7 @@
 {
   inputs,
+  config,
+  lib,
   ...
 }:
 {
@@ -7,10 +9,12 @@
     inputs.forge.homeManagerModules.default
   ];
 
-  forge = {
-    enable = true;
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "apps.forge") {
+    forge = {
+      enable = true;
 
-    githubUser = "AMarek05";
-    editor = "nvim";
+      githubUser = "AMarek05";
+      editor = "nvim";
+    };
   };
 }
