@@ -4,10 +4,23 @@
 {
   config,
   lib,
-  pkgs,
   modulesPath,
   ...
 }:
+let
+  btrfsCommon = [
+    "noatime"
+    "discard=async"
+    "space_cache=v2"
+  ];
+
+  btrfsNvme = btrfsCommon ++ [
+    "ssd"
+    "compress-force=zstd:1"
+  ];
+
+  btrfsHdd = btrfsCommon ++ [ "compress-force=zstd:3" ];
+in
 
 {
   imports = [
@@ -28,8 +41,15 @@
   boot.extraModulePackages = [ ];
 
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/a822029f-061b-4ba5-b3d7-a9fb2b693e16";
-    fsType = "ext4";
+    device = "/dev/disk/by-label/NixOS";
+    fsType = "btrfs";
+    options = [ "subvol=@" ] ++ btrfsNvme;
+  };
+
+  fileSystems."/home" = {
+    device = "/dev/disk/by-label/NixOS";
+    fsType = "btrfs";
+    options = [ "subvol=@home" ] ++ btrfsNvme;
   };
 
   fileSystems."/boot" = {
@@ -44,27 +64,27 @@
   fileSystems."/nix" = {
     device = "/dev/disk/by-uuid/d8f63bb3-77bc-4f3f-96d0-1f8b0a94ac85";
     fsType = "btrfs";
+    options = btrfsNvme;
+  };
+
+  fileSystems."/mnt/Fast" = {
+    device = "/dev/disk/by-uuid/d8f63bb3-77bc-4f3f-96d0-1f8b0a94ac85";
+    fsType = "btrfs";
     options = [
-      "compress=zstd"
-      "noatime"
-    ];
-  };
-
-  fileSystems."/mnt/Shared" = {
-    device = "/dev/disk/by-partuuid/052588a6-a32b-11ee-b2b0-74e5f9857e91";
-  };
-
-  fileSystems."/mnt/Main" = {
-    device = "/dev/disk/by-uuid/1AEE280EEE27E0AD";
+      "subvol=@fast"
+      "nofail"
+    ]
+    ++ btrfsNvme;
   };
 
   fileSystems."/mnt/Hard" = {
-    device = "/dev/disk/by-uuid/20F80CA2F80C7874";
-  };
-
-  fileSystems."/home/adam/media" = {
-    device = "/dev/disk/by-uuid/7d625e45-15ac-4374-9a63-49e66b46f31c";
-    fsType = "ext4";
+    device = "/dev/disk/by-uuid/4e83536f-fa22-4465-90f3-f76645be3653";
+    fsType = "btrfs";
+    options = [
+      "subvol=@hard"
+      "nofail"
+    ]
+    ++ btrfsHdd;
   };
 
   swapDevices = [
