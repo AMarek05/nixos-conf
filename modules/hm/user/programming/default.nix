@@ -9,6 +9,9 @@
 
   config = lib.mkIf (lib.my.isEnabled config "hmModules" "user.programming") {
     home.packages = with pkgs; [
+      custom.sqldeveloper
+      custom.mmx-cli
+
       nodejs
       zig
       R
