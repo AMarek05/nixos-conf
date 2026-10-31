@@ -22,12 +22,16 @@ let
       });
 
   inputsCaelestia =
-    inputs.caelestia-shell.packages.${pkgs.stdenv.hostPlatform.system}.default.override
-      {
-        hyprland = inputHyprland;
-        quickshell = patchedQuickshell;
-        withCli = true;
-      };
+    (inputs.caelestia-shell.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+      hyprland = inputHyprland;
+      quickshell = patchedQuickshell;
+      withCli = true;
+    }).overrideAttrs
+      (old: {
+        patches = (old.patches or [ ]) ++ [
+          lib.my.patches.caelestia
+        ];
+      });
 in
 {
   options.hmModules.caelestia = {
