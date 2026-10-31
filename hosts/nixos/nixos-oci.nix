@@ -9,7 +9,10 @@
   imports = [
     "${modulesPath}/virtualisation/oci-image.nix"
     ./oci
+    ./default.nix
   ];
+
+  sops.age.sshKeyPaths = [ "/var/lib/sops-nix/age_key" ];
 
   # Match nixos-server: SOPS reads from a dedicated file, not the host SSH key.
   networking.hostName = lib.mkForce "nixos-oci";

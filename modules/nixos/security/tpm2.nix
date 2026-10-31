@@ -36,6 +36,7 @@
       tpm2-tools
       pkcs11-provider
       opensc
+      tpm2-tss
     ];
 
     environment.sessionVariables = {

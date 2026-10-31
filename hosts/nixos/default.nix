@@ -91,13 +91,8 @@
   programs.nix-index.enableBashIntegration = lib.mkForce false;
 
   environment.systemPackages = with pkgs; [
-    gnupg
-
     nix-visualize
     nix-tree
-
-    tpm2-tools
-    tpm2-tss
   ];
 
   boot.kernelPackages = pkgs.linuxPackages_zen;
