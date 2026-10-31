@@ -15,6 +15,7 @@ lib.my.mkHostModules {
         "git"
         "ssh"
         "util"
+        "programming"
       ];
     }
     {

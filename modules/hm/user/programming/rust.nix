@@ -4,11 +4,8 @@
   config,
   ...
 }:
-let
-  cfg = config.hmModules.user.util;
-in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "user.programming") {
     home.packages = with pkgs; [
       cargo
       rustc

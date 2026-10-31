@@ -9,8 +9,6 @@ let
   cfg = config.hmModules.user.util;
 in
 {
-  imports = [ ./rust.nix ];
-
   config = lib.mkIf cfg.enable {
     home.packages = with pkgs; [
       custom.mmx-cli
@@ -51,24 +49,11 @@ in
 
       fastfetch
 
-      gnumake
-      cmake
-      parallel
-      shellcheck
-      python3
       gcc
-      nodejs
-      zig
-      R
 
       pkgs.custom.kanban-tail
       pkgs.custom.hermes-chat
     ];
-
-    programs.java = {
-      enable = true;
-      package = pkgs.openjdk25;
-    };
 
     programs.btop = {
       enable = true;
