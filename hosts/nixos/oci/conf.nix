@@ -1,6 +1,4 @@
-{ pkgs, ... }: {
-  nix.package = pkgs.lix;
-
+{ ... }: {
   nixpkgs.config.allowUnfree = true;
 
   nix.settings = {
