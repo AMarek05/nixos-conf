@@ -18,8 +18,8 @@
 
     terminal.ghostty.enable = false;
 
-    user.util.enable = false;
     user.programming.enable = false;
+    user.wine.enable = false;
   };
 
   programs.git.signing.key = lib.mkForce "/home/adam/.ssh/git";

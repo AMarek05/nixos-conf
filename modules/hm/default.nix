@@ -16,6 +16,7 @@ lib.my.mkHostModules {
         "ssh"
         "util"
         "programming"
+        "wine"
       ];
     }
     {

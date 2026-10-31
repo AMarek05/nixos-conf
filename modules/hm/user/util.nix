@@ -4,12 +4,8 @@
   pkgs,
   ...
 }:
-
-let
-  cfg = config.hmModules.user.util;
-in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "user.util") {
     home.packages = with pkgs; [
       file
       zip
@@ -22,8 +18,6 @@ in
       brightnessctl
       playerctl
       acpi
-      wineWow64Packages.stableFull
-      winetricks
 
       tldr
 
