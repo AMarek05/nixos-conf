@@ -26,43 +26,56 @@
     '';
   };
 
-  nix.package = pkgs.lix;
-
   nixpkgs.config.allowUnfree = true;
 
-  nix.settings = {
-    substituters = [
-      "https://cache.nixos.org/"
-      "https://nix-community.cachix.org"
-      "https://hermes-agent.cachix.org"
-      "https://hyprland.cachix.org"
-      "https://ezkea.cachix.org"
-      "https://cache.amarek.pl/nixos-cache"
-      "https://mic92.cachix.org"
-    ];
+  nix = {
+    package = pkgs.lix;
 
-    trusted-public-keys = [
-      "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-      "hermes-agent.cachix.org-1:jN3pjR50Mxi4SESKC/FIMNM6/LCosvPk2VUwzVvebzU="
-      "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
-      "ezkea.cachix.org-1:ioBmUbJTZIKsHmWWXPe1FSFbeVe+afhfgqgTSNd34eI="
-      "nixos-cache:Jp03HL/iNrPtKzxlNt1BoGlYVXv8NWpN/yoX1cd8ppc="
-      "mic92.cachix.org-1:gi8IhgiT3CYZnJsaW7fxznzTkMUOn1RY4GmXdT/nXYQ="
-    ];
+    gc = {
+      automatic = true;
+      dates = [ "Sun *-*-* 04:00:00" ];
+      randomizedDelaySec = "1h";
+      persistent = true;
+    };
 
-    trusted-users = [
-      "root"
-      "adam"
-    ];
+    settings = {
+      substituters = [
+        "https://cache.nixos.org/"
+        "https://nix-community.cachix.org"
+        "https://hermes-agent.cachix.org"
+        "https://hyprland.cachix.org"
+        "https://ezkea.cachix.org"
+        "https://cache.amarek.pl/nixos-cache"
+        "https://mic92.cachix.org"
+      ];
 
-    max-jobs = "auto";
-    cores = 0;
+      trusted-public-keys = [
+        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+        "hermes-agent.cachix.org-1:jN3pjR50Mxi4SESKC/FIMNM6/LCosvPk2VUwzVvebzU="
+        "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
+        "ezkea.cachix.org-1:ioBmUbJTZIKsHmWWXPe1FSFbeVe+afhfgqgTSNd34eI="
+        "nixos-cache:Jp03HL/iNrPtKzxlNt1BoGlYVXv8NWpN/yoX1cd8ppc="
+        "mic92.cachix.org-1:gi8IhgiT3CYZnJsaW7fxznzTkMUOn1RY4GmXdT/nXYQ="
+      ];
 
-    experimental-features = [
-      "nix-command"
-      "flakes"
-    ];
+      trusted-users = [
+        "root"
+        "adam"
+      ];
+
+      max-jobs = "auto";
+      cores = 0;
+
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+
+      # auto-free during builds
+      min-free = 5 * 1024 * 1024 * 1024; # start gc when 5 GiB left
+      max-free = 20 * 1024 * 1024 * 1024; # stop at 20 GiB
+    };
   };
 
   nix.extraOptions = ''
