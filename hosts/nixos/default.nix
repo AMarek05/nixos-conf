@@ -1,16 +1,21 @@
 {
   pkgs,
+  inputs,
   lib,
   config,
   ...
 }:
+let
+  servSecrets = inputs.self + "/secrets/serv.yaml";
+  agentSecrets = inputs.self + "/secrets/agent.yaml";
+in
 {
   imports = [
     ../../modules/nixos/default.nix
   ];
 
   sops = {
-    defaultSopsFile = ../../secrets/agent.yaml;
+    defaultSopsFile = agentSecrets;
     age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   };
 
@@ -19,10 +24,26 @@
     key = "gh-token";
   };
 
+  sops.secrets."attic_client_key" = {
+    sopsFile = servSecrets;
+    owner = "root";
+  };
+
   sops.templates."nix-access-token" = {
     owner = "root";
     content = ''
       access-tokens = github.com=${config.sops.placeholder."gh-token-nix"}
+    '';
+  };
+
+  sops.templates."nix-netrc" = {
+    owner = "root";
+    group = "wheel";
+    mode = "640";
+    content = ''
+      machine cache.amarek.pl
+      login attic
+      password ${config.sops.placeholder."attic_client_key"}
     '';
   };
 
@@ -76,11 +97,12 @@
       min-free = 5 * 1024 * 1024 * 1024; # start gc when 5 GiB left
       max-free = 20 * 1024 * 1024 * 1024; # stop at 20 GiB
     };
-  };
 
-  nix.extraOptions = ''
-    !include ${config.sops.templates."nix-access-token".path}
-  '';
+    extraOptions = ''
+      netrc-file = ${config.sops.templates."nix-netrc".path}
+      !include ${config.sops.templates."nix-access-token".path}
+    '';
+  };
 
   programs.nix-index-database = {
     enable = true;
