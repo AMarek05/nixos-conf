@@ -8,9 +8,10 @@
 }:
 
 let
-  cfg = config.hmModules.shell.zsh;
-
   isServer = osConfig.networking.hostName == "nixos-server";
+  tpmEnabled = osConfig.nixosModules.security.tpm2.enable;
+
+  pkcs11 = "${pkgs.tpm2-pkcs11}/lib/libtpm2_pkcs11.so";
 in
 {
   config = lib.mkIf (lib.my.isEnabled config "hmModules" "shell.zsh") {
@@ -56,13 +57,13 @@ in
       };
 
       initContent = lib.mkMerge [
-        (lib.mkIf osConfig.nixosModules.security.enable (
+        (lib.mkIf tpmEnabled (
           lib.mkBefore ''
             if [[ -z "$SSH_CONNECTION" ]]; then
               export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent"
 
               if ! ssh-add -l &> /dev/null ; then
-                ssh-add -s /run/current-system/sw/lib/libtpm2_pkcs11.so
+                ssh-add -s ${pkcs11}
               fi
             fi
           ''
@@ -108,7 +109,7 @@ in
 
         kc = "eval \"$(SHELL=zsh ${lib.getExe pkgs.keychain} --eval --quiet git)\"";
 
-        ssh-tpm = lib.mkIf (!isServer) "ssh-add -s ${pkgs.tpm2-pkcs11}/lib/libtpm2_pkcs11.so";
+        ssh-tpm = lib.mkIf tpmEnabled "ssh-add -s ${pkcs11}";
 
         rsync = "rsync --info=progress2";
         hellfire = "sudo snx-rs -s hellfire.put.poznan.pl -u adam.marek@student.put.poznan.pl -o vpn_Username_Password";
