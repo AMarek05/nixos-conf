@@ -7,6 +7,12 @@
 
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
 
+    nix-on-droid = {
+      url = "github:nix-community/nix-on-droid";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     hyprland = {
       url = "github:hyprwm/Hyprland";
     };
@@ -218,6 +224,16 @@
           }) hosts
         );
 
+        droidCfgs = {
+          default = inputs.nix-on-droid.lib.nixOnDroidConfiguration {
+            pkgs = import inputs.nixpkgs {
+              system = "aarch64-linux";
+              overlays = [ inputs.nix-on-droid.overlays.default ];
+            };
+            modules = [ ./hosts/droid/default.nix ];
+          };
+        };
+
       in
       {
         systems = [
@@ -227,6 +243,7 @@
 
         flake.nixosConfigurations = nixosCfgs;
         flake.homeConfigurations = homeCfgs;
+        flake.nixOnDroidConfigurations = droidCfgs;
 
         flake.packages.x86_64-linux.ociImage = nixosCfgs."nixos-oci".config.system.build.image;
       }
