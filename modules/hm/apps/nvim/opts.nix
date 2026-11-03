@@ -33,7 +33,12 @@
     scrolloff = 5;
 
     hlsearch = true;
+
+    encoding = "utf-8";
+    fileencoding = "utf-8";
+    fileencodings = "utf-8,latin2,cp1250";
   };
+
   programs.nvf.settings.vim.luaConfigRC.clipboard-setup = ''
     -- Create an autocommand group to prevent duplication
     local clip_group = vim.api.nvim_create_augroup("YankToSystem", { clear = true })
