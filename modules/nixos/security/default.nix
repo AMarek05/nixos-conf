@@ -12,7 +12,6 @@
 
     services.udev.packages = with pkgs; [
       avrdude
-      avrdudess
     ];
   };
 }
