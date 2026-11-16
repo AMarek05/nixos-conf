@@ -9,6 +9,8 @@
 
 let
   isServer = osConfig.networking.hostName == "nixos-server";
+  isGraphical = config.wayland.windowManager.hyprland.enable;
+
   tpmEnabled = osConfig.nixosModules.security.tpm2.enable;
 
   pkcs11 = "${pkgs.tpm2-pkcs11}/lib/libtpm2_pkcs11.so";
@@ -110,6 +112,8 @@ in
         kc = "eval \"$(SHELL=zsh ${lib.getExe pkgs.keychain} --eval --quiet git)\"";
 
         ssh-tpm = lib.mkIf tpmEnabled "ssh-add -s ${pkcs11}";
+
+        ok = lib.mkIf isGraphical "okular";
 
         rsync = "rsync --info=progress2";
         hellfire = "sudo snx-rs -s hellfire.put.poznan.pl -u adam.marek@student.put.poznan.pl -o vpn_Username_Password";
