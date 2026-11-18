@@ -114,7 +114,7 @@ writeShellApplication {
     Commands:
       status              List the declared servers, the active one marked with *
       switch <server>     Switch to <server>, showing the logs of both servers
-      start|stop|restart  Act on the selected server, leaving the selection alone
+      start|stop|restart  Act on the selected server and follow its logs
       backup              Run a backup of the server data now
       snapshots           List the snapshots in the backup repository
       restore <server>... Restore server data from a snapshot, picked with fzf
@@ -218,7 +218,7 @@ writeShellApplication {
     }
 
     cmd_selected() {
-      local action="$1" target
+      local action="$1" target unit since
       target=$(active_server)
 
       if [ -z "$target" ]; then
@@ -232,7 +232,17 @@ writeShellApplication {
       fi
 
       require_root "$action"
-      systemctl "$action" "''${UNITS[$target]}"
+
+      unit="''${UNITS[$target]}"
+      since=$(date +%s)
+
+      follow_unit "$unit" "$since"
+      systemctl "$action" "$unit"
+      unfollow_unit
+
+      if [ "$action" = "start" ] || [ "$action" = "restart" ]; then
+        journalctl --unit "$unit" --since "@$since" --follow --no-pager
+      fi
     }
 
     # `systemctl start` blocks, so stream the unit's journal while it works.
