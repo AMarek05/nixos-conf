@@ -19,6 +19,8 @@
       intellij-idea
       rust-rover
 
+      custom.clipside
+
       thunderbird
     ];
   };
