@@ -82,7 +82,6 @@ in
 
       trusted-users = [
         "root"
-        "adam"
       ];
 
       max-jobs = "auto";
