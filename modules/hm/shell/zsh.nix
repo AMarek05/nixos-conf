@@ -24,7 +24,10 @@ in
       snx-rs
       nh
       devenv
+
       forgejo-cli
+      gh
+
       custom.install-term
     ];
 
