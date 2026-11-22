@@ -20,6 +20,7 @@
       rust-rover
 
       custom.clipside
+      custom.sqldeveloper
 
       thunderbird
     ];
