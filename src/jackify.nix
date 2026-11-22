@@ -13,11 +13,11 @@
 
 let
   pname = "jackify";
-  version = "0.8.1.3";
+  version = "0.8.2";
 
   src = fetchurl {
     url = "https://github.com/Omni-guides/Jackify/releases/download/v${version}/Jackify.AppImage";
-    hash = "sha256-Z3T4Gu3WxnyMOO7kIF/BSXGJfNurmcZULTWCl4rzlTI=";
+    hash = "sha256-YbbMigpv96nTJPdkw8+103CzVhNW8KvSyEIXYfvW52Q=";
   };
 
   appimageContents = appimageTools.extract {
@@ -61,6 +61,11 @@ appimageTools.wrapAppImage {
       curl
       protontricks
     ];
+
+  profile = ''
+    export LD_LIBRARY_PATH="/run/opengl-driver/lib:/run/opengl-driver-32/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export PATH="/run/current-system/sw/bin''${PATH:+:$PATH}"
+  '';
 
   extraInstallCommands = ''
     install -m 444 -D ${appimageContents}/com.jackify.app.desktop \
