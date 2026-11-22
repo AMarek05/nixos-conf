@@ -42,7 +42,7 @@
       targets.nvf.transparentBackground = true;
 
       # broken
-      stylix.targets.wayprompt.enable = false;
+      targets.wayprompt.enable = false;
 
       cursor = {
         package = pkgs.bibata-cursors;
