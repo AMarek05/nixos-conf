@@ -77,6 +77,10 @@ in
         requires = [ "atticd.service" ];
         after = [ "atticd.service" ];
 
+        environment = {
+          NIX_REMOTE = "daemon";
+        };
+
         # Ensure all necessary binaries are in the path.
         # Replace `pkgs.git` with your wrapped git package if it's passed via pkgs.
         path =
@@ -99,6 +103,7 @@ in
 
           NoNewPrivileges = true;
           PrivateTmp = true;
+          PrivateMounts = true;
         };
 
         script = ''
