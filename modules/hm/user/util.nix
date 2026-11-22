@@ -11,7 +11,7 @@
       zip
       unzip
       unrar
-      p7zip
+      _7zz
       zstd
       pv
 
