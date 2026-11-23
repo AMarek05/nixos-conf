@@ -7,7 +7,7 @@
   makeWrapper,
   copyDesktopItems,
   makeDesktopItem,
-  jdk17 ? pkgs.jdk17.override { enableJavaFX = true; },
+  jdk17 ? pkgs.jdk17,
   fontconfig,
   glib,
   gtk3,
@@ -15,6 +15,7 @@
   libXrender,
   libXext,
   libX11,
+  alsa-lib,
 }:
 
 stdenv.mkDerivation rec {
@@ -41,6 +42,7 @@ stdenv.mkDerivation rec {
     libXrender
     libXext
     libX11
+    alsa-lib
   ];
 
   desktopItems = [
@@ -67,13 +69,16 @@ stdenv.mkDerivation rec {
     runHook preInstall
 
     mkdir -p $out/share/sqldeveloper $out/bin
-
     cp -r opt/sqldeveloper/* $out/share/sqldeveloper/
 
-    echo "SetJavaHome ${jdk17}" >> $out/share/sqldeveloper/sqldeveloper/bin/sqldeveloper.conf
+    cat >> $out/share/sqldeveloper/sqldeveloper/bin/sqldeveloper.conf <<EOF
+    SetJavaHome ${jdk17}
+    AddVMOption -Xmx2G
+    AddVMOption -Dsun.java2d.xrender=false
+    AddVMOption -Dorg.netbeans.modules.masterfs.watcher.disable=true
+    EOF
 
-    # Wrap the binary using makeWrapper to inject LD_LIBRARY_PATH and Java options 
-    makeWrapper $out/share/sqldeveloper/sqldeveloper.sh $out/bin/sqldeveloper \
+    makeWrapper $out/share/sqldeveloper/sqldeveloper/bin/sqldeveloper $out/bin/sqldeveloper \
       --prefix PATH : "${lib.makeBinPath [ jdk17 ]}" \
       --prefix LD_LIBRARY_PATH : "${
         lib.makeLibraryPath [
@@ -84,12 +89,13 @@ stdenv.mkDerivation rec {
           libXrender
           libXext
           libX11
+          alsa-lib
         ]
       }" \
       --set JAVA_HOME "${jdk17}" \
-      --set-default GDK_BACKEND x11
+      --set-default GDK_BACKEND x11 \
+      --set _JAVA_AWT_WM_NONREPARENTING "1"
 
-    # Install the desktop icon so application launchers can display it
     install -Dm644 opt/sqldeveloper/icon.png $out/share/icons/hicolor/128x128/apps/sqldeveloper.png
 
     runHook postInstall
