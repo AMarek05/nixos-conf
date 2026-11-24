@@ -47,6 +47,8 @@ in
       recursive = true;
     };
 
+    home.packages = with pkgs; [ hyprmoncfg ];
+
     hmModules.hyprland = {
       settings = {
         input = {

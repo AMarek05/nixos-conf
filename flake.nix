@@ -143,10 +143,15 @@
             final: prev:
             let
               system = prev.stdenv.hostPlatform.system;
+              hyprland = inputs.hyprland.packages.${system}.hyprland;
             in
             {
               grimblast = prev.grimblast.override {
-                hyprland = inputs.hyprland.packages.${system}.hyprland;
+                hyprland = hyprland;
+              };
+
+              hyprmoncfg = prev.hyprmoncfg.override {
+                hyprland = hyprland;
               };
 
               hermes-agent = inputs.hermes-agent.packages.${system}.default;
