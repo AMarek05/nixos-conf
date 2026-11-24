@@ -3,6 +3,7 @@
   buildNpmPackage,
   nodejs,
   fetchurl,
+  nix-update-script,
 }:
 
 let
@@ -36,6 +37,8 @@ buildNpmPackage (finalAttrs: {
   '';
 
   dontNpmBuild = true;
+
+  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Official CLI for the MiniMax AI Platform";

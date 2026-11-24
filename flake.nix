@@ -249,7 +249,45 @@
         flake.homeConfigurations = homeCfgs;
         flake.nixOnDroidConfigurations = droidCfgs;
 
-        flake.packages.x86_64-linux.ociImage = nixosCfgs."nixos-oci".config.system.build.image;
+        perSystem =
+          { system, ... }:
+          let
+            pkgs = import inputs.nixpkgs {
+              inherit system overlays;
+              config.allowUnfree = true;
+            };
+            updatable = builtins.attrNames (
+              lib.filterAttrs (_: drv: drv ? updateScript) pkgs.custom
+            );
+          in
+          {
+            packages =
+              pkgs.custom
+              // lib.optionalAttrs (system == "x86_64-linux") {
+                ociImage = nixosCfgs."nixos-oci".config.system.build.image;
+              };
+
+            apps.update = {
+              type = "app";
+              program = lib.getExe (
+                pkgs.writeShellApplication {
+                  name = "update-packages";
+                  runtimeInputs = [ pkgs.nix-update ];
+                  text = ''
+                    targets=("$@")
+                    if [ ''${#targets[@]} -eq 0 ]; then
+                      targets=(${lib.escapeShellArgs updatable})
+                    fi
+
+                    for pkg in "''${targets[@]}"; do
+                      echo "==> Updating $pkg"
+                      nix-update --flake "$pkg"
+                    done
+                  '';
+                }
+              );
+            };
+          };
       }
     );
 }

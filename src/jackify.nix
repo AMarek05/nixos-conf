@@ -3,6 +3,7 @@
   fetchurl,
   appimageTools,
   installShellFiles,
+  nix-update-script,
   protontricks,
   libxcb,
   libX11,
@@ -77,6 +78,8 @@ appimageTools.wrapAppImage {
     install -m 444 -D ${appimageContents}/com.jackify.app.png \
       $out/share/icons/hicolor/256x256/apps/com.jackify.app.png
   '';
+
+  passthru.updateScript = nix-update-script { };
 
   meta = with lib; {
     description = "Wabbajack modlist installer and configurator for Linux";
