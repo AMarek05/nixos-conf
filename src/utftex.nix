@@ -21,14 +21,9 @@ stdenv.mkDerivation rec {
     autoreconfHook
   ];
 
-  passthru = {
-    updateScript = nix-update-script {
-      extraArgs = [
-        "--version-regex"
-        "v([0-9][0-9.]*)"
-      ];
-    };
-    updateArgs = [
+  # Upstream also has a stray `v.1.31` release tag; only match `v<digits>...`.
+  passthru.updateScript = nix-update-script {
+    extraArgs = [
       "--version-regex"
       "v([0-9][0-9.]*)"
     ];

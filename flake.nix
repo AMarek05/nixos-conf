@@ -158,21 +158,7 @@
             }
           )
           (final: prev: {
-            custom =
-              let
-                inherit (prev) lib;
-                srcDir = ./src;
-
-                entries = builtins.readDir srcDir;
-              in
-              lib.mapAttrs' (
-                name: type:
-                let
-                  pkgName = if type == "directory" then name else lib.removeSuffix ".nix" name;
-                  path = srcDir + "/${name}";
-                in
-                lib.nameValuePair pkgName (final.callPackage path { })
-              ) entries;
+            custom = import ./default.nix { pkgs = final; };
           })
         ];
 
@@ -256,7 +242,26 @@
               inherit system overlays;
               config.allowUnfree = true;
             };
-            updatable = lib.filterAttrs (_: drv: drv ? updateScript) pkgs.custom;
+            # Runs each package's own passthru.updateScript using the same
+            # protocol as nixpkgs' maintainers/scripts/update.nix (UPDATE_NIX_*
+            # env vars). nix-update reads UPDATE_NIX_ATTR_PATH and evaluates
+            # ./default.nix, so the scripts run from the repo root.
+            updatable = lib.filterAttrs (_: p: p ? updateScript) pkgs.custom;
+
+            updateCase =
+              name: p:
+              let
+                s = p.updateScript;
+                # updateScript may be a list, a path/derivation, or { command = ...; }
+                cmd = map (x: "${x}") (lib.toList (if builtins.isAttrs s && s ? command then s.command else s));
+              in
+              ''
+                ${lib.escapeShellArg name})
+                  UPDATE_NIX_ATTR_PATH=${lib.escapeShellArg name} \
+                  UPDATE_NIX_PNAME=${lib.escapeShellArg (p.pname or name)} \
+                  UPDATE_NIX_OLD_VERSION=${lib.escapeShellArg (p.version or "")} \
+                    ${lib.escapeShellArgs cmd} ;;
+              '';
           in
           {
             packages =
@@ -270,46 +275,27 @@
               program = lib.getExe (
                 pkgs.writeShellApplication {
                   name = "update-packages";
-                  runtimeInputs = [ pkgs.nix-update ];
+                  runtimeInputs = [ pkgs.git ];
                   text = ''
-                    tmpfile=$(mktemp --suffix=.nix)
-                    trap 'rm -f "$tmpfile"' EXIT
-                    cat > "$tmpfile" <<EOF
-                    { ... }:
-                    let
-                      pkgs = import ${inputs.nixpkgs} {
-                        system = "${system}";
-                        config.allowUnfree = true;
-                      };
-                      srcDir = $PWD/src;
-                    in
-                    pkgs.lib.mapAttrs' (
-                      name: type:
-                      let
-                        pkgName = if type == "directory" then name else pkgs.lib.removeSuffix ".nix" name;
-                      in
-                      pkgs.lib.nameValuePair pkgName (pkgs.callPackage (srcDir + "/\''${name}") { })
-                    ) (builtins.readDir srcDir)
-                    EOF
+                    cd "$(git rev-parse --show-toplevel)"
 
-                    targets=("$@")
-                    if [ ''${#targets[@]} -eq 0 ]; then
-                      targets=(${lib.escapeShellArgs (builtins.attrNames updatable)})
+                    if [ $# -eq 0 ]; then
+                      set -- ${lib.escapeShellArgs (builtins.attrNames updatable)}
                     fi
 
-                    for pkg in "''${targets[@]}"; do
-                      echo "==> Updating $pkg"
-                      extra_args=()
+                    failed=()
+                    for pkg in "$@"; do
+                      echo "==> $pkg"
                       case "$pkg" in
-                        ${lib.concatStringsSep "\n" (
-                          lib.mapAttrsToList (
-                            name: drv:
-                            "${lib.escapeShellArg name}) extra_args=(${lib.escapeShellArgs (drv.updateArgs or [ ])}) ;;"
-                          ) updatable
-                        )}
-                      esac
-                      nix-update --file "$tmpfile" "''${extra_args[@]}" "$pkg"
+                        ${lib.concatStrings (lib.mapAttrsToList updateCase updatable)}
+                        *) echo "no updateScript for '$pkg'" >&2; false ;;
+                      esac || failed+=("$pkg")
                     done
+
+                    if [ ''${#failed[@]} -gt 0 ]; then
+                      echo "failed: ''${failed[*]}" >&2
+                      exit 1
+                    fi
                   '';
                 }
               );

@@ -37,7 +37,7 @@ let
 in
 appimageTools.wrapAppImage {
   inherit pname version;
-  src = appimageContents;
+  contents = appimageContents;
 
   nativeBuildInputs = [
     installShellFiles
@@ -80,16 +80,8 @@ appimageTools.wrapAppImage {
   '';
 
   passthru = {
-    updateScript = nix-update-script {
-      extraArgs = [
-        "--url"
-        "https://github.com/Omni-guides/Jackify"
-      ];
-    };
-    updateArgs = [
-      "--url"
-      "https://github.com/Omni-guides/Jackify"
-    ];
+    inherit src;
+    updateScript = nix-update-script { };
   };
 
   meta = with lib; {
