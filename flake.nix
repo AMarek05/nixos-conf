@@ -256,9 +256,7 @@
               inherit system overlays;
               config.allowUnfree = true;
             };
-            updatable = builtins.attrNames (
-              lib.filterAttrs (_: drv: drv ? updateScript) pkgs.custom
-            );
+            updatable = lib.filterAttrs (_: drv: drv ? updateScript) pkgs.custom;
           in
           {
             packages =
@@ -274,14 +272,43 @@
                   name = "update-packages";
                   runtimeInputs = [ pkgs.nix-update ];
                   text = ''
+                    tmpfile=$(mktemp --suffix=.nix)
+                    trap 'rm -f "$tmpfile"' EXIT
+                    cat > "$tmpfile" <<EOF
+                    { ... }:
+                    let
+                      pkgs = import ${inputs.nixpkgs} {
+                        system = "${system}";
+                        config.allowUnfree = true;
+                      };
+                      srcDir = $PWD/src;
+                    in
+                    pkgs.lib.mapAttrs' (
+                      name: type:
+                      let
+                        pkgName = if type == "directory" then name else pkgs.lib.removeSuffix ".nix" name;
+                      in
+                      pkgs.lib.nameValuePair pkgName (pkgs.callPackage (srcDir + "/\''${name}") { })
+                    ) (builtins.readDir srcDir)
+                    EOF
+
                     targets=("$@")
                     if [ ''${#targets[@]} -eq 0 ]; then
-                      targets=(${lib.escapeShellArgs updatable})
+                      targets=(${lib.escapeShellArgs (builtins.attrNames updatable)})
                     fi
 
                     for pkg in "''${targets[@]}"; do
                       echo "==> Updating $pkg"
-                      nix-update --flake "$pkg"
+                      extra_args=()
+                      case "$pkg" in
+                        ${lib.concatStringsSep "\n" (
+                          lib.mapAttrsToList (
+                            name: drv:
+                            "${lib.escapeShellArg name}) extra_args=(${lib.escapeShellArgs (drv.updateArgs or [ ])}) ;;"
+                          ) updatable
+                        )}
+                      esac
+                      nix-update --file "$tmpfile" "''${extra_args[@]}" "$pkg"
                     done
                   '';
                 }

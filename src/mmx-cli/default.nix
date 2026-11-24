@@ -11,11 +11,11 @@ let
 in
 buildNpmPackage (finalAttrs: {
   pname = "mmx-cli";
-  version = "1.0.27";
+  version = "1.0.29";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/mmx-cli/-/mmx-cli-${finalAttrs.version}.tgz";
-    hash = "sha256-g894RgorQ+D/1niD4j9KXoHC3doax4n65y6Ks4H4RQU=";
+    hash = "sha256-EQa4dRMML2Yc/umxk9PIRpRw/71YSiCjOq+0c87fGF4=";
   };
 
   npmDepsFetcherVersion = 2;

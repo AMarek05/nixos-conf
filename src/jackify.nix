@@ -79,7 +79,18 @@ appimageTools.wrapAppImage {
       $out/share/icons/hicolor/256x256/apps/com.jackify.app.png
   '';
 
-  passthru.updateScript = nix-update-script { };
+  passthru = {
+    updateScript = nix-update-script {
+      extraArgs = [
+        "--url"
+        "https://github.com/Omni-guides/Jackify"
+      ];
+    };
+    updateArgs = [
+      "--url"
+      "https://github.com/Omni-guides/Jackify"
+    ];
+  };
 
   meta = with lib; {
     description = "Wabbajack modlist installer and configurator for Linux";

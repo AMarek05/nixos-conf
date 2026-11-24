@@ -21,7 +21,18 @@ stdenv.mkDerivation rec {
     autoreconfHook
   ];
 
-  passthru.updateScript = nix-update-script { };
+  passthru = {
+    updateScript = nix-update-script {
+      extraArgs = [
+        "--version-regex"
+        "v([0-9][0-9.]*)"
+      ];
+    };
+    updateArgs = [
+      "--version-regex"
+      "v([0-9][0-9.]*)"
+    ];
+  };
 
   meta = {
     description = "Converts ASCII LaTeX math expressions into 2D Unicode plain text";
