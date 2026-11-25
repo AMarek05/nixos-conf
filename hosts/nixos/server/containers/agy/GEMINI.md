@@ -12,9 +12,9 @@ You are running inside a dedicated NixOS `systemd-nspawn` container (`__AGY_IP__
 
 - **Forge host:** `https://git.amarek.pl` (SSH `git@amarek.pl:<owner>/<repo>`).
 - **NixOS flake repo:** `git@amarek.pl:amarek/nixos-conf` — always work on a branch and open a PR; never push directly to `main`.
-- **Wrappers on PATH:**
+- **Tools:**
   - `git` automatically injects the SOPS SSH key, sets author identity, signs commits with SSH, and enables `push.autoSetupRemote`.
-  - `fj` automatically targets `https://git.amarek.pl` and syncs its token from SOPS. Use `fj` (load the `forgejo` skill), never `gh`.
+  - Prefer the `forgejo` MCP server tools for Forgejo API operations (repos, issues, PRs, comments); `fj` is also on PATH targeting `https://git.amarek.pl` as a fallback. Never use `gh`.
 
 ## Hard Limits
 

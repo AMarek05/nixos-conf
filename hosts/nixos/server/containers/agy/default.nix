@@ -21,11 +21,20 @@ let
   );
 
   forgejoSkill = pkgs.writeText "SKILL.md" (builtins.readFile ./forgejo-skill.md);
+
+  mcpConfig = pkgs.writeText "mcp_config.json" (
+    builtins.toJSON {
+      mcpServers.forgejo = {
+        command = lib.getExe config.nixosModules.forgejo-mcp.package;
+      };
+    }
+  );
 in
 {
   imports = [
     lib.my.modules.gitWrapper
     lib.my.modules.fjWrapper
+    lib.my.modules.forgejoMcpWrapper
   ];
 
   systemd.settings.Manager.DefaultTimeoutStopSec = lib.mkForce "5s";
@@ -48,6 +57,7 @@ in
 
   services.git-wrapper.secretName = "agy-ssh-key";
   services.fj-wrapper.secretName = "agy-fj-auth";
+  nixosModules.forgejo-mcp.secretName = "agy-fj-auth";
 
   # ── NixOS / Container Quirks ────────────────────────────────────────────
   # Nested Nix build sandboxing fails inside privateUsers systemd-nspawn.
@@ -72,6 +82,7 @@ in
     "d ${stateDir}/.gemini/config/skills/forgejo 0750 ${user} ${user} - -"
 
     "L+ ${stateDir}/.gemini/config/GEMINI.md - ${user} ${user} - ${geminiMd}"
+    "L+ ${stateDir}/.gemini/config/mcp_config.json - ${user} ${user} - ${mcpConfig}"
     "L+ ${stateDir}/.gemini/config/skills/forgejo/SKILL.md - ${user} ${user} - ${forgejoSkill}"
   ];
 

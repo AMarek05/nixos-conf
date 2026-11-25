@@ -31,6 +31,7 @@ in
     inputs.sops-nix.nixosModules.sops
     lib.my.modules.gitWrapper
     lib.my.modules.fjWrapper
+    lib.my.modules.forgejoMcpWrapper
     ./dashboard.nix
     ./server.nix
   ];
@@ -189,6 +190,11 @@ in
           "--no-update-check"
         ];
       };
+
+    mcpServers.forgejo = {
+      command = lib.getExe config.nixosModules.forgejo-mcp.package;
+      args = [ ];
+    };
 
     environmentFiles = [ config.sops.templates."hermes-env".path ];
 
