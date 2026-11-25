@@ -9,21 +9,13 @@
 let
   cfg = config.nixosModules.containers;
 
-  # Sort container names alphabetically to guarantee deterministic IP & UID allocation across rebuilds.
   containerNames = lib.sort (a: b: a < b) (builtins.attrNames cfg.instances);
 
-  # Assign deterministic IP offsets (e.g., index 0 -> .11, index 1 -> .12)
-  ipMappings = lib.imap1 (i: name: {
-    inherit name;
-    ip = "${cfg.subnetPrefix}.${toString (cfg.baseIpOffset + i)}";
-  }) containerNames;
+  slots = lib.mapAttrsToList (_: inst: inst.slot) cfg.instances;
+  internalUids = lib.mapAttrsToList (_: inst: inst.internalUid) cfg.instances;
 
-  ipMap = builtins.listToAttrs (map (x: lib.nameValuePair x.name x.ip) ipMappings);
-
-  # Assign deterministic per-container index for base UID calculations
-  containerIndexMap = builtins.listToAttrs (
-    lib.imap0 (i: name: lib.nameValuePair name i) containerNames
-  );
+  trustedContainerNames = builtins.filter (name: cfg.instances.${name}.trustedInterface) containerNames;
+  restrictedContainerNames = builtins.filter (name: !cfg.instances.${name}.trustedInterface) containerNames;
 in
 {
   options.nixosModules.containers = {
@@ -92,6 +84,11 @@ in
               };
 
               # --- Configuration Inputs ---
+              slot = lib.mkOption {
+                type = lib.types.ints.unsigned;
+                description = "Stable numeric slot for deterministic IP and privateUsers UID offset allocation. Never renumber existing containers.";
+              };
+
               internalUid = lib.mkOption {
                 type = lib.types.ints.u32;
                 description = "Unmapped UID of the service user inside the container.";
@@ -103,10 +100,22 @@ in
                 description = "Bind-mounted state directory.";
               };
 
+              recursiveStateDirChown = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Recursively enforce 2775 ownership on stateDir via tmpfiles Z. Keep false when stateDir holds 0600 credentials or SSH keys.";
+              };
+
               bindMounts = lib.mkOption {
                 type = lib.types.attrs;
                 default = { };
                 description = "Attribute set of bind mounts (same syntax as NixOS bindMounts).";
+              };
+
+              extraFlags = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "Additional systemd-nspawn flags appended after bind mount flags.";
               };
 
               configFile = lib.mkOption {
@@ -126,12 +135,30 @@ in
                 default = [ ];
                 description = "List of UDP ports to open in both firewalls.";
               };
+
+              trustedInterface = lib.mkOption {
+                type = lib.types.bool;
+                default = true;
+                description = "Add ve-<name> to host networking.firewall.trustedInterfaces. Set false to restrict container access to host ports.";
+              };
+
+              allowedHostTCPPorts = lib.mkOption {
+                type = lib.types.listOf lib.types.port;
+                default = [ ];
+                description = "Host TCP ports reachable from ve-<name> when trustedInterface = false.";
+              };
+
+              allowedHostUDPPorts = lib.mkOption {
+                type = lib.types.listOf lib.types.port;
+                default = [ ];
+                description = "Host UDP ports reachable from ve-<name> when trustedInterface = false.";
+              };
             };
 
             # Automatically compute values accessible elsewhere in your NixOS config
             config = {
-              ip = ipMap.${name};
-              baseUidOffset = cfg.uidGidOffsetBase + (containerIndexMap.${name} * 65536);
+              ip = "${cfg.subnetPrefix}.${toString (cfg.baseIpOffset + 1 + config.slot)}";
+              baseUidOffset = cfg.uidGidOffsetBase + (config.slot * 65536);
               shiftedHostUid = config.baseUidOffset + config.internalUid;
             };
           }
@@ -141,14 +168,28 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # Ensure stateDir on the host is created owned by the shifted UID:GID
+    assertions = [
+      {
+        assertion = builtins.length slots == builtins.length (lib.unique slots);
+        message = "nixosModules.containers: each container instance must have a unique `slot`.";
+      }
+      {
+        assertion = builtins.length internalUids == builtins.length (lib.unique internalUids);
+        message = "nixosModules.containers: each container instance must have a unique `internalUid`.";
+      }
+    ];
+
+    # Ensure stateDir on the host is created owned by the unshifted internalUid:internalUid (idmapped inside guest)
     systemd.tmpfiles.rules = lib.flatten (
       lib.mapAttrsToList (
         name: instanceCfg:
-        lib.optionals (instanceCfg.stateDir != null) [
-          "d ${instanceCfg.stateDir} 2775 ${toString instanceCfg.internalUid} ${toString instanceCfg.internalUid} - -"
-          "Z ${instanceCfg.stateDir} 2775 ${toString instanceCfg.internalUid} ${toString instanceCfg.internalUid} - -"
-        ]
+        lib.optionals (instanceCfg.stateDir != null) (
+          [
+            "d ${instanceCfg.stateDir} 2775 ${toString instanceCfg.internalUid} ${toString instanceCfg.internalUid} - -"
+          ]
+          ++ lib.optional instanceCfg.recursiveStateDirChown
+            "Z ${instanceCfg.stateDir} 2775 ${toString instanceCfg.internalUid} ${toString instanceCfg.internalUid} - -"
+        )
       ) cfg.instances
     );
 
@@ -186,7 +227,7 @@ in
 
         # Bypass NixOS default bindMounts schema to use raw nspawn flags with :idmap
         bindMounts = { };
-        extraFlags = bindFlags;
+        extraFlags = bindFlags ++ instanceCfg.extraFlags;
 
         # Thread the resolved IP and host bridge address into the guest config so
         # downstream templates (e.g. open-webui upstream URL) interpolate from
@@ -233,7 +274,16 @@ in
       externalInterface = "ens18";
     };
 
-    networking.firewall.trustedInterfaces = [ "ve-+" ];
+    networking.firewall.trustedInterfaces = map (name: "ve-${name}") trustedContainerNames;
+    networking.firewall.interfaces = builtins.listToAttrs (
+      map (name: {
+        name = "ve-${name}";
+        value = {
+          allowedTCPPorts = cfg.instances.${name}.allowedHostTCPPorts;
+          allowedUDPPorts = cfg.instances.${name}.allowedHostUDPPorts;
+        };
+      }) restrictedContainerNames
+    );
     networking.firewall.allowedTCPPorts = lib.flatten (
       lib.mapAttrsToList (name: instanceCfg: instanceCfg.ports) cfg.instances
     );

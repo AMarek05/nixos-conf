@@ -7,7 +7,7 @@
 }:
 let
   servSecrets = inputs.self + "/secrets/serv.yaml";
-  agentSecrets = inputs.self + "/secrets/agent.yaml";
+  hermesSecrets = inputs.self + "/secrets/hermes.yaml";
 in
 {
   imports = [
@@ -15,7 +15,7 @@ in
   ];
 
   sops = {
-    defaultSopsFile = agentSecrets;
+    defaultSopsFile = hermesSecrets;
     age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   };
 

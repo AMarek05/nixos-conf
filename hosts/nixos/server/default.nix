@@ -38,6 +38,7 @@ in
 
     instances = {
       "hermes" = {
+        slot = 0;
         configFile = "hermes/default.nix";
         internalUid = 970;
 
@@ -53,18 +54,38 @@ in
         ];
 
         bindMounts = {
-          "/var/lib/sops-nix/age_key" = {
-            hostPath = "/var/lib/sops-nix/hermes_key";
+          "/var/lib/sops-nix/key.age" = {
+            hostPath = "/var/lib/sops-nix/hermes_key.age";
             isReadOnly = true;
           };
         };
       };
 
       "runner" = {
+        slot = 1;
         internalUid = 971;
         bindMounts = {
-          "/var/lib/sops-nix/age_key" = {
-            hostPath = "/var/lib/sops-nix/runner_key";
+          "/var/lib/sops-nix/key.age" = {
+            hostPath = "/var/lib/sops-nix/runner_key.age";
+            isReadOnly = true;
+          };
+        };
+      };
+
+      "agy" = {
+        slot = 2;
+        configFile = "agy/default.nix";
+        internalUid = 973;
+
+        trustedInterface = false;
+        allowedHostTCPPorts = [
+          443
+          2222
+        ];
+
+        bindMounts = {
+          "/var/lib/sops-nix/key.age" = {
+            hostPath = "/var/lib/sops-nix/agy_key.age";
             isReadOnly = true;
           };
         };
@@ -226,7 +247,6 @@ in
   users.users.adam.extraGroups = [
     "jellyfin"
     "sillytavern"
-    "hermes"
   ];
 
   services.bazarr = {
