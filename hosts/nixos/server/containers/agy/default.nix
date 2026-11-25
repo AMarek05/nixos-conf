@@ -38,7 +38,7 @@ in
     pkg: builtins.elem (lib.getName pkg) [ "antigravity-cli" ];
 
   # ── SOPS ────────────────────────────────────────────────────────────────
-  sops.age.sshKeyPaths = [ "/var/lib/sops-nix/age_key" ];
+  sops.age.keyFile = "/var/lib/sops-nix/key.age";
 
   sops.secrets."claw-ssh-key" = {
     sopsFile = agentSecrets;

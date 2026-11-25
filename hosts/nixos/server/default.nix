@@ -54,8 +54,8 @@ in
         ];
 
         bindMounts = {
-          "/var/lib/sops-nix/age_key" = {
-            hostPath = "/var/lib/sops-nix/hermes_key";
+          "/var/lib/sops-nix/key.age" = {
+            hostPath = "/var/lib/sops-nix/hermes_key.age";
             isReadOnly = true;
           };
         };
@@ -65,8 +65,8 @@ in
         slot = 1;
         internalUid = 971;
         bindMounts = {
-          "/var/lib/sops-nix/age_key" = {
-            hostPath = "/var/lib/sops-nix/runner_key";
+          "/var/lib/sops-nix/key.age" = {
+            hostPath = "/var/lib/sops-nix/runner_key.age";
             isReadOnly = true;
           };
         };
@@ -84,8 +84,8 @@ in
         ];
 
         bindMounts = {
-          "/var/lib/sops-nix/age_key" = {
-            hostPath = "/var/lib/sops-nix/agy_key";
+          "/var/lib/sops-nix/key.age" = {
+            hostPath = "/var/lib/sops-nix/agy_key.age";
             isReadOnly = true;
           };
         };

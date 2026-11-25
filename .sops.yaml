@@ -3,8 +3,30 @@ keys:
   - &host_ed25519 age1u74rz0d4l5nxqvdrjxkhzhjel9ww9ww8jacv4t7fsr03wcyhs35qcjwp92
   # /var/lib/sops-nix/age_key on nixos-server (ssh-keygen format, ssh-to-age by sops-nix).
   - &nixos_server_sops_ssh_key age16humsqez84yttsmm9kgw7yejv6a5q44hhgx6ac4praymk88rkdeqeqhfqg
+  # Per-container native age keys on nixos-server (/var/lib/sops-nix/<name>_key.age).
+  - &hermes_key age1yr7pyxdnm8j6uh00tvad622t27wz6q4sv23n374s7cz43e0hkdpq29pgpt
+  - &runner_key age1jtcj0d3ucrwwvsyx9hav2jgczc0dswmkpc6j0uskz069dxx625nqz2qtxj
+  - &agy_key age1ajd0ed854q3pcjd9e6xvsa5d8lm2yqux9d4rpll9yxpcjkzm6ghs8txwhm
 
 creation_rules:
+  - path_regex: secrets/hermes\.yaml$
+    key_groups:
+      - age:
+          - *host_ed25519
+          - *nixos_server_sops_ssh_key
+          - *hermes_key
+  - path_regex: secrets/runner\.yaml$
+    key_groups:
+      - age:
+          - *host_ed25519
+          - *nixos_server_sops_ssh_key
+          - *runner_key
+  - path_regex: secrets/agy\.yaml$
+    key_groups:
+      - age:
+          - *host_ed25519
+          - *nixos_server_sops_ssh_key
+          - *agy_key
   - path_regex: secrets/.*\.yaml$
     key_groups:
       - age:

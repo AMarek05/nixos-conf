@@ -6,7 +6,7 @@
   ...
 }:
 {
-  sops.age.sshKeyPaths = [ "/var/lib/sops-nix/age_key" ];
+  sops.age.keyFile = "/var/lib/sops-nix/key.age";
 
   sops.secrets."runner-token" = {
     sopsFile = inputs.self + "/secrets/serv.yaml";
