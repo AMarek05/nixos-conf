@@ -38,6 +38,7 @@ in
 
     instances = {
       "hermes" = {
+        slot = 0;
         configFile = "hermes/default.nix";
         internalUid = 970;
 
@@ -61,6 +62,7 @@ in
       };
 
       "runner" = {
+        slot = 1;
         internalUid = 971;
         bindMounts = {
           "/var/lib/sops-nix/age_key" = {
@@ -226,7 +228,6 @@ in
   users.users.adam.extraGroups = [
     "jellyfin"
     "sillytavern"
-    "hermes"
   ];
 
   services.bazarr = {

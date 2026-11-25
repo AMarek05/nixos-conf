@@ -23,7 +23,7 @@
 let
   cfg = config.services.git-wrapper;
 
-  secretName = "claw-ssh-key";
+  secretName = cfg.secretName;
   secretPath = config.sops.secrets.${secretName}.path or null;
 
   package = pkgs.writeShellScriptBin "git" ''
@@ -37,7 +37,7 @@ let
       exec ${pkgs.git}/bin/git \
         -c user.name="${cfg.signing.name}" \
         -c user.email="${cfg.signing.email}" \
-        -c g.branch.autosetuprebase=always \
+        -c branch.autoSetupRebase=always \
         -c gpg.format=ssh \
         -c user.signingkey="$SSH_KEY_PATH" \
         -c commit.gpgsign=true \
@@ -54,13 +54,19 @@ in
       type = lib.types.bool;
       default = true;
       description = ''
-        Install the claw-ssh-key-aware `git` wrapper.
+        Install the SSH-key-aware `git` wrapper.
 
-        Reads the path of `sops.secrets."claw-ssh-key"` (which must be
+        Reads the path of `sops.secrets.<secretName>` (which must be
         declared in the same evaluation) and bakes it into the wrapper
         at build time. Falls back to plain `git` at use time if the
         secret file is missing on disk.
       '';
+    };
+
+    secretName = lib.mkOption {
+      type = lib.types.str;
+      default = "claw-ssh-key";
+      description = "Name of the sops.secrets entry holding the SSH private key.";
     };
 
     signing = {

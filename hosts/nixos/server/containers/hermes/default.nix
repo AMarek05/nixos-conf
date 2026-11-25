@@ -216,14 +216,6 @@ in
 
   # hermes-dashboard.service and hermes-serve.service live in dashboard.nix and server.nix.
 
-  services.openssh = {
-    enable = true;
-    settings = {
-      PasswordAuthentication = false;
-      PermitRootLogin = "no";
-    };
-  };
-
   # Tailscale: first-boot login is interactive (same as nixos + nixos-laptop).
   services.tailscale = {
     enable = true;

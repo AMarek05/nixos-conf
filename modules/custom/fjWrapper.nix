@@ -22,7 +22,7 @@
 let
   cfg = config.services.fj-wrapper;
 
-  secretName = "fj-auth";
+  secretName = cfg.secretName;
   secretPath = config.sops.secrets.${secretName}.path or null;
 
   package = pkgs.writeShellScriptBin "fj" ''
@@ -33,12 +33,13 @@ let
 
     if [[ -f "$FJ_AUTH_PATH" ]]; then
       if [[ ! -f "$STATE_FILE" ]] || [[ "$FJ_AUTH_PATH" -nt "$STATE_FILE" ]]; then
-        TOKEN="$(cat "$FJ_AUTH_PATH")"
+        ${pkgs.forgejo-cli}/bin/fj --host "${cfg.host}" auth logout >/dev/null 2>&1 || true
 
-        ${pkgs.forgejo-cli}/bin/fj --host "${cfg.host}" auth add-key Claw "$TOKEN" >/dev/null 2>&1 || true
-
-        mkdir -p "$(dirname "$STATE_FILE")"
-        touch "$STATE_FILE"
+        if ${pkgs.coreutils}/bin/tr -d '\r\n' < "$FJ_AUTH_PATH" \
+          | ${pkgs.forgejo-cli}/bin/fj --host "${cfg.host}" auth add-token >/dev/null; then
+          mkdir -p "$(dirname "$STATE_FILE")"
+          touch "$STATE_FILE"
+        fi
       fi
     fi
 
@@ -52,9 +53,15 @@ in
       default = true;
       description = ''
         Install the `fj` wrapper that injects the auth token from
-        `sops.secrets."fj-auth"` (which must be declared in the same
+        `sops.secrets.<secretName>` (which must be declared in the same
         evaluation).
       '';
+    };
+
+    secretName = lib.mkOption {
+      type = lib.types.str;
+      default = "fj-auth";
+      description = "Name of the sops.secrets entry holding the Forgejo API token.";
     };
 
     host = lib.mkOption {
