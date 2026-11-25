@@ -9,7 +9,7 @@
   sops.age.keyFile = "/var/lib/sops-nix/key.age";
 
   sops.secrets."runner-token" = {
-    sopsFile = inputs.self + "/secrets/serv.yaml";
+    sopsFile = inputs.self + "/secrets/runner.yaml";
     owner = "root";
     mode = "0400";
   };

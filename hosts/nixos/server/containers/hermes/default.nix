@@ -19,8 +19,7 @@ let
     builtins.replaceStrings [ "__HERMES_IP__" ] [ myIp ] (builtins.readFile ./USER.md)
   );
 
-  agent-secrets = "${inputs.self}/secrets/agent.yaml";
-  serv-secrets = "${inputs.self}/secrets/serv.yaml";
+  hermesSecrets = "${inputs.self}/secrets/hermes.yaml";
 
   # open-webui runs on the host and reaches the hermes relay via the
   # container's host-side address (myIp = containers.hermes.localAddress).
@@ -51,44 +50,44 @@ in
   sops.age.keyFile = "/var/lib/sops-nix/key.age";
 
   sops.secrets."minimax-api-key" = {
-    sopsFile = agent-secrets;
+    sopsFile = hermesSecrets;
     owner = "hermes";
   };
 
   sops.secrets."hermes-bot-key" = {
-    sopsFile = agent-secrets;
+    sopsFile = hermesSecrets;
     owner = "hermes";
   };
 
   sops.secrets."hermes-api-key" = {
-    sopsFile = agent-secrets;
+    sopsFile = hermesSecrets;
     owner = "hermes";
   };
 
   sops.secrets."claw-ssh-key" = {
-    sopsFile = agent-secrets;
+    sopsFile = hermesSecrets;
     owner = "hermes";
   };
 
   sops.secrets."open-webui-api-key" = {
-    sopsFile = agent-secrets;
+    sopsFile = hermesSecrets;
     owner = "root";
     mode = "0444";
   };
 
   sops.secrets."gh-token-hermes" = {
-    sopsFile = agent-secrets;
+    sopsFile = hermesSecrets;
     key = "gh-token";
     owner = "hermes";
   };
 
   sops.secrets."fj-auth" = {
-    sopsFile = serv-secrets;
+    sopsFile = hermesSecrets;
     owner = "hermes";
   };
 
   sops.secrets."dashboard-admin-password" = {
-    sopsFile = serv-secrets;
+    sopsFile = hermesSecrets;
     owner = "hermes";
   };
 

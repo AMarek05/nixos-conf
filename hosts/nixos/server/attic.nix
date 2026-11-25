@@ -26,7 +26,7 @@ in
   config =
     let
       servSecrets = inputs.self + "/secrets/serv.yaml";
-      agentSecrets = inputs.self + "/secrets/agent.yaml";
+      hermesSecrets = inputs.self + "/secrets/hermes.yaml";
     in
     {
       environment.systemPackages = with pkgs; [ attic-client ];
@@ -52,12 +52,12 @@ in
       users.groups.atticd = { };
 
       sops.secrets."claw-ssh-key" = {
-        sopsFile = agentSecrets;
+        sopsFile = hermesSecrets;
         owner = "root";
       };
 
       sops.secrets."gh-token" = {
-        sopsFile = agentSecrets;
+        sopsFile = hermesSecrets;
         owner = "root";
       };
 
@@ -67,7 +67,7 @@ in
       };
 
       sops.secrets."fj-auth" = {
-        sopsFile = servSecrets;
+        sopsFile = hermesSecrets;
         owner = "root";
       };
 

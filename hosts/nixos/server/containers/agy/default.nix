@@ -14,11 +14,7 @@ let
   user = "agy";
   stateDir = "/var/lib/${user}";
 
-  # TODO(secrets-split): Once per-container SOPS keys/files are provisioned
-  # (see docs/secrets-split or .sops.yaml plan), switch both secrets below to
-  # `${inputs.self}/secrets/agy.yaml` with dedicated `agy-ssh-key` / `agy-fj-auth`.
-  agentSecrets = "${inputs.self}/secrets/agent.yaml";
-  servSecrets = "${inputs.self}/secrets/serv.yaml";
+  agySecrets = "${inputs.self}/secrets/agy.yaml";
 
   geminiMd = pkgs.writeText "GEMINI.md" (
     builtins.replaceStrings [ "__AGY_IP__" ] [ myIp ] (builtins.readFile ./GEMINI.md)
@@ -40,15 +36,18 @@ in
   # ── SOPS ────────────────────────────────────────────────────────────────
   sops.age.keyFile = "/var/lib/sops-nix/key.age";
 
-  sops.secrets."claw-ssh-key" = {
-    sopsFile = agentSecrets;
+  sops.secrets."agy-ssh-key" = {
+    sopsFile = agySecrets;
     owner = user;
   };
 
-  sops.secrets."fj-auth" = {
-    sopsFile = servSecrets;
+  sops.secrets."agy-fj-auth" = {
+    sopsFile = agySecrets;
     owner = user;
   };
+
+  services.git-wrapper.secretName = "agy-ssh-key";
+  services.fj-wrapper.secretName = "agy-fj-auth";
 
   # ── NixOS / Container Quirks ────────────────────────────────────────────
   # Nested Nix build sandboxing fails inside privateUsers systemd-nspawn.
