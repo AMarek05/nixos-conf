@@ -53,13 +53,7 @@ in
   # Nested Nix build sandboxing fails inside privateUsers systemd-nspawn.
   nix = {
     package = pkgs.lix;
-    settings = {
-      sandbox = false;
-      trusted-users = [
-        "root"
-        user
-      ];
-    };
+    settings.sandbox = false;
   };
 
   # Allow unpatched helper binaries or MCP servers spawned by agy.
