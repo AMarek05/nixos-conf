@@ -71,6 +71,25 @@ in
           };
         };
       };
+
+      "agy" = {
+        slot = 2;
+        configFile = "agy/default.nix";
+        internalUid = 973;
+
+        trustedInterface = false;
+        allowedHostTCPPorts = [
+          443
+          2222
+        ];
+
+        bindMounts = {
+          "/var/lib/sops-nix/age_key" = {
+            hostPath = "/var/lib/sops-nix/agy_key";
+            isReadOnly = true;
+          };
+        };
+      };
     };
   };
 
