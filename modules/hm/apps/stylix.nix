@@ -41,9 +41,6 @@
 
       targets.nvf.transparentBackground = true;
 
-      # broken
-      targets.wayprompt.enable = false;
-
       cursor = {
         package = pkgs.bibata-cursors;
         name = "Bibata-Modern-Classic";
