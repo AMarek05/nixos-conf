@@ -42,11 +42,25 @@
       withStyle = "dark";
       withBanner = "Hello, Adam";
     };
+
     useOSProber = false;
     extraEntriesBeforeNixOS = true;
+
     extraPerEntryConfig = ''
       clear
     '';
+
+    extraConfig = ''
+      insmod keystatus
+      if keystatus --shift; then
+        set timeout=-1
+        set timeout_style=menu
+      else
+        set timeout=0
+        set timeout_style=hidden
+      fi
+    '';
+
     extraInstallCommands = ''
       ${pkgs.coreutils}/bin/cat <<'EOF' >> /boot/grub/grub.cfg
       menuentry "UEFI Firmware Settings" --class efi {
@@ -57,7 +71,7 @@
   };
 
   boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.timeout = null;
+  boot.loader.timeout = 0;
 
   services.udisks2.enable = true;
   services.gvfs.enable = true;
