@@ -9,15 +9,6 @@
   };
 
   hmModules.hyprland = {
-    monitors = lib.mkForce [
-      {
-        output = "";
-        mode = "1920x1080@59.997000";
-        position = "auto";
-        scale = 1;
-      }
-    ];
-
     settings.input.touchpad = {
       natural_scroll = true;
       scroll_factor = 0.3;

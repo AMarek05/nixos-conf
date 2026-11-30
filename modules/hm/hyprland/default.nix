@@ -8,7 +8,7 @@
 let
   cfg = config.hmModules.hyprland;
 
-  inherit (lib.my) toLua;
+  inherit (lib.my) toLua createFile;
   inherit (lib)
     mkOption
     types
@@ -42,6 +42,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    home.activation.hyprmoncfgMonitors = createFile "~/.config/hypr/hyprmoncfg-monitors.lua";
+
     home.file."Pictures/Wallpapers" = {
       source = ../../../store/wallpapers;
       recursive = true;
@@ -90,6 +92,9 @@ in
         ${concatStringsSep "\n" (
           mapAttrsToList (k: v: "hl.env(${toLua k}, ${toLua (toString v)})") cfg.env
         )}
+
+        -- Source hyprmoncfg
+        dofile(os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua")
       '';
     };
   };

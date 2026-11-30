@@ -93,23 +93,34 @@
             final: prev:
             (removeAttrs inputs.home-manager.lib [ "homeManagerConfiguration" ])
             // {
-              my = {
-                toLua = import ./lib/toLua.nix { lib = final; };
+              my =
+                let
+                  libDir = ./lib;
+                  libEntries = final.mapAttrs' (
+                    name: type:
+                    let
+                      fnName = if type == "directory" then name else final.removeSuffix ".nix" name;
+                      path = libDir + "/${name}";
+                    in
+                    final.nameValuePair fnName (import path { lib = final; })
+                  ) (builtins.readDir libDir);
+                in
+                libEntries
+                // {
+                  inherit ((import final.my.modules.modules { lib = final; }))
+                    isEnabled
+                    mkHostModules
+                    ;
 
-                inherit ((import final.my.modules.modules { lib = final; }))
-                  isEnabled
-                  mkHostModules
-                  ;
+                  modules = final.mapAttrs' (
+                    name: _: final.nameValuePair (final.removeSuffix ".nix" name) (./modules/custom + "/${name}")
+                  ) (builtins.readDir ./modules/custom);
 
-                modules = final.mapAttrs' (
-                  name: _: final.nameValuePair (final.removeSuffix ".nix" name) (./modules/custom + "/${name}")
-                ) (builtins.readDir ./modules/custom);
-
-                patches = {
-                  qs = ./patches/quickshell-monitor-fix.patch;
-                  caelestia = ./patches/caelestia-calc-equals.patch;
+                  patches = {
+                    qs = ./patches/quickshell-monitor-fix.patch;
+                    caelestia = ./patches/caelestia-calc-equals.patch;
+                  };
                 };
-              };
             }
           );
 
