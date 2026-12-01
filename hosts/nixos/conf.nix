@@ -5,7 +5,7 @@
   ...
 }:
 let
-  servSecrets = inputs.self + "/secrets/serv.yaml";
+  sharedSecrets = inputs.self + "/secrets/nix-shared.yaml";
   hermesSecrets = inputs.self + "/secrets/hermes.yaml";
 in
 {
@@ -17,10 +17,11 @@ in
   sops.secrets."gh-token-nix" = {
     owner = "root";
     key = "gh-token";
+    sopsFile = sharedSecrets;
   };
 
   sops.secrets."attic_client_key" = {
-    sopsFile = servSecrets;
+    sopsFile = sharedSecrets;
     owner = "root";
   };
 

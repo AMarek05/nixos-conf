@@ -26,6 +26,7 @@ in
   config =
     let
       servSecrets = inputs.self + "/secrets/serv.yaml";
+      sharedSecrets = inputs.self + "/secrets/nix-shared.yaml";
       hermesSecrets = inputs.self + "/secrets/hermes.yaml";
     in
     {
@@ -57,7 +58,7 @@ in
       };
 
       sops.secrets."gh-token" = {
-        sopsFile = hermesSecrets;
+        sopsFile = sharedSecrets;
         owner = "root";
       };
 
