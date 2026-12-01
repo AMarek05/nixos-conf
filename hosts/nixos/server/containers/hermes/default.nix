@@ -20,6 +20,7 @@ let
   );
 
   hermesSecrets = "${inputs.self}/secrets/hermes.yaml";
+  sharedSecrets = "${inputs.self}/secrets/nix-shared.yaml";
 
   # open-webui runs on the host and reaches the hermes relay via the
   # container's host-side address (myIp = containers.hermes.localAddress).
@@ -77,7 +78,7 @@ in
   };
 
   sops.secrets."gh-token-hermes" = {
-    sopsFile = hermesSecrets;
+    sopsFile = sharedSecrets;
     key = "gh-token";
     owner = "hermes";
   };
