@@ -79,10 +79,31 @@
     config.sops.templates."traefik-cloudflare-env".path
   ];
 
-  services.traefik.staticConfigOptions.entryPoints = {
-    tcp-22.address = ":22/tcp";
-    web.http.middlewares = [ "custom-errors@file" ];
-    websecure.http.middlewares = [ "custom-errors@file" ];
+  services.traefik.staticConfigOptions = {
+    accessLog = {
+      filePath = "/var/log/traefik/access.log";
+      format = "json";
+    };
+    entryPoints = {
+      tcp-22.address = ":22/tcp";
+      web.http.middlewares = [ "custom-errors@file" ];
+      websecure.http.middlewares = [ "custom-errors@file" ];
+    };
+  };
+
+  systemd.services.traefik.serviceConfig = {
+    LogsDirectory = "traefik";
+    LogsDirectoryMode = "0755";
+  };
+
+  services.logrotate.settings."/var/log/traefik/access.log" = {
+    frequency = "daily";
+    rotate = 14;
+    compress = true;
+    delaycompress = true;
+    missingok = true;
+    notifempty = true;
+    postrotate = "${pkgs.systemd}/bin/systemctl kill -s USR1 traefik.service";
   };
 
   services.traefik.staticConfigOptions.providers.http.endpoint =
@@ -147,30 +168,45 @@
     sopsFile = ../../../secrets/serv.yaml;
   };
 
+  sops.secrets."cscli_enroll_key" = {
+    sopsFile = ../../../secrets/serv.yaml;
+  };
+
   sops.age.sshKeyPaths = [ "/var/lib/sops-nix/age_key" ];
 
   services.crowdsec = {
     enable = true;
-    settings = {
-      general.api.server.enable = true;
-      lapi.credentialsFile = "/var/lib/crowdsec/lapi-credentials.yaml";
-    };
-    localConfig.acquisitions = [
-      {
-        source = "file";
-        filename = "/var/log/traefik/access.log";
-        labels.type = "traefik";
-      }
-      {
-        source = "journalctl";
-        journalctl_filter = [ "_SYSTEMD_UNIT=sshd.service" ];
-        labels.type = "syslog";
-      }
+    readOnlyPaths = [ "/var/log/traefik" ];
+    hub.collections = [
+      "crowdsecurity/linux"
+      "crowdsecurity/traefik"
     ];
+    settings = {
+      config.api.server = {
+        enable = true;
+        online_client.credentials_path = "/var/lib/crowdsec/data/online_api_credentials.yaml";
+      };
+      console.enrollKeyFile = config.sops.secrets."cscli_enroll_key".path;
+      acquisitions = [
+        {
+          source = "file";
+          filename = "/var/log/traefik/access.log";
+          labels.type = "traefik";
+        }
+        {
+          source = "journalctl";
+          journalctl_filter = [ "_SYSTEMD_UNIT=sshd.service" ];
+          labels.type = "syslog";
+        }
+      ];
+    };
   };
+
+  services.crowdsec-firewall-bouncer.enable = true;
 
   systemd.tmpfiles.rules = [
     "d /var/lib/crowdsec 0755 crowdsec crowdsec - -"
+    "d /var/log/traefik 0755 traefik fossorial - -"
     "d /etc/nixos/secrets 0755 root root - -"
     "d /var/lib/pangolin/config/letsencrypt 0750 traefik fossorial - -"
     "z /var/lib/pangolin/config/letsencrypt/acme.json 0600 traefik fossorial - -"
