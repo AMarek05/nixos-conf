@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
   imports = [
     ./default.nix
@@ -30,4 +30,7 @@
   services.gvfs.enable = true;
   services.tumbler.enable = true;
   zramSwap.enable = true;
+
+  boot.kernelPackages = pkgs.linuxPackages_zen;
+  system.stateVersion = "25.05";
 }

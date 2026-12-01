@@ -15,18 +15,11 @@
   };
 
   nix.settings = {
-    sandbox = false;
-
-    experimental-features = [
-      "nix-command"
-      "flakes"
-    ];
+    sandbox = lib.mkForce false;
 
     narinfo-cache-negative-ttl = 0;
     trusted-users = [
-      "root"
       "runner"
-      "@wheel"
     ];
   };
 

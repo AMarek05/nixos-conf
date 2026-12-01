@@ -86,4 +86,7 @@
       "/mnt/Hard"
     ];
   };
+
+  boot.kernelPackages = pkgs.linuxPackages_zen;
+  system.stateVersion = "25.05";
 }

@@ -39,8 +39,7 @@ in
 
   systemd.settings.Manager.DefaultTimeoutStopSec = lib.mkForce "5s";
 
-  nixpkgs.config.allowUnfreePredicate =
-    pkg: builtins.elem (lib.getName pkg) [ "antigravity-cli" ];
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "antigravity-cli" ];
 
   # ── SOPS ────────────────────────────────────────────────────────────────
   sops.age.keyFile = "/var/lib/sops-nix/key.age";
@@ -62,8 +61,7 @@ in
   # ── NixOS / Container Quirks ────────────────────────────────────────────
   # Nested Nix build sandboxing fails inside privateUsers systemd-nspawn.
   nix = {
-    package = pkgs.lix;
-    settings.sandbox = false;
+    settings.sandbox = lib.mkForce false;
   };
 
   # Allow unpatched helper binaries or MCP servers spawned by agy.
@@ -105,54 +103,54 @@ in
         userService
       ];
 
-    environment = {
-      HOME = stateDir;
-      XDG_CONFIG_HOME = "${stateDir}/.config";
-      XDG_DATA_HOME = "${stateDir}/.local/share";
-      XDG_CACHE_HOME = "${stateDir}/.cache";
-      DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/${toString config.users.users.${user}.uid}/bus";
+      environment = {
+        HOME = stateDir;
+        XDG_CONFIG_HOME = "${stateDir}/.config";
+        XDG_DATA_HOME = "${stateDir}/.local/share";
+        XDG_CACHE_HOME = "${stateDir}/.cache";
+        DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/${toString config.users.users.${user}.uid}/bus";
+      };
+
+      path = [
+        config.services.git-wrapper.package
+        config.services.fj-wrapper.package
+        pkgs.antigravity-cli
+        pkgs.bash
+        pkgs.coreutils
+        pkgs.findutils
+        pkgs.gnugrep
+        pkgs.gnused
+        pkgs.gawk
+        pkgs.ripgrep
+        pkgs.fd
+        pkgs.jq
+        pkgs.curl
+        pkgs.openssh
+        pkgs.python3
+        pkgs.nodejs
+        pkgs.lix
+      ];
+
+      serviceConfig = {
+        Type = "simple";
+        User = user;
+        Group = user;
+        WorkingDirectory = "${stateDir}/workspace";
+
+        ExecStart = "${lib.getExe pkgs.antigravity-cli} remote-control serve";
+
+        Restart = "on-failure";
+        RestartSec = "30s";
+        StartLimitIntervalSec = 0;
+        TimeoutStopSec = "30s";
+
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = false;
+        ReadWritePaths = [ stateDir ];
+        PrivateTmp = true;
+      };
     };
-
-    path = [
-      config.services.git-wrapper.package
-      config.services.fj-wrapper.package
-      pkgs.antigravity-cli
-      pkgs.bash
-      pkgs.coreutils
-      pkgs.findutils
-      pkgs.gnugrep
-      pkgs.gnused
-      pkgs.gawk
-      pkgs.ripgrep
-      pkgs.fd
-      pkgs.jq
-      pkgs.curl
-      pkgs.openssh
-      pkgs.python3
-      pkgs.nodejs
-      pkgs.lix
-    ];
-
-    serviceConfig = {
-      Type = "simple";
-      User = user;
-      Group = user;
-      WorkingDirectory = "${stateDir}/workspace";
-
-      ExecStart = "${lib.getExe pkgs.antigravity-cli} remote-control serve";
-
-      Restart = "on-failure";
-      RestartSec = "30s";
-      StartLimitIntervalSec = 0;
-      TimeoutStopSec = "30s";
-
-      NoNewPrivileges = true;
-      ProtectSystem = "strict";
-      ProtectHome = false;
-      ReadWritePaths = [ stateDir ];
-      PrivateTmp = true;
-    };
-  };
 
   environment.systemPackages = with pkgs; [
     antigravity-cli
@@ -170,5 +168,5 @@ in
   ];
 
   time.timeZone = "Europe/Warsaw";
-  system.stateVersion = "24.11";
+  system.stateVersion = lib.mkForce "25.11";
 }
