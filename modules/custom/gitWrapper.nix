@@ -39,6 +39,7 @@ let
         -c user.email="${cfg.signing.email}" \
         -c branch.autoSetupRebase=always \
         -c gpg.format=ssh \
+        -c gpg.ssh.program="${pkgs.openssh}/bin/ssh-keygen" \
         -c user.signingkey="$SSH_KEY_PATH" \
         -c commit.gpgsign=true \
         -c push.autoSetupRemote=true \
