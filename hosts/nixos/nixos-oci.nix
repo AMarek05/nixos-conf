@@ -25,8 +25,10 @@
     curl
   ];
 
-  services.openssh.enable = true;
-  services.openssh.ports = [ 2222 ];
+  services.openssh = {
+    enable = true;
+    ports = [ 2222 ];
+  };
 
   boot = {
     initrd.compressor = "zstd";
