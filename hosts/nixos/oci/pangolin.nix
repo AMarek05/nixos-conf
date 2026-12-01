@@ -152,21 +152,23 @@
   services.crowdsec = {
     enable = true;
     settings = {
-      general.api.server.enable = true;
-      lapi.credentialsFile = "/var/lib/crowdsec/lapi-credentials.yaml";
+      config.api = {
+        server.enable = true;
+        client.credentials_path = "/var/lib/crowdsec/lapi-credentials.yaml";
+      };
+      acquisitions = [
+        {
+          source = "file";
+          filename = "/var/log/traefik/access.log";
+          labels.type = "traefik";
+        }
+        {
+          source = "journalctl";
+          journalctl_filter = [ "_SYSTEMD_UNIT=sshd.service" ];
+          labels.type = "syslog";
+        }
+      ];
     };
-    localConfig.acquisitions = [
-      {
-        source = "file";
-        filename = "/var/log/traefik/access.log";
-        labels.type = "traefik";
-      }
-      {
-        source = "journalctl";
-        journalctl_filter = [ "_SYSTEMD_UNIT=sshd.service" ];
-        labels.type = "syslog";
-      }
-    ];
   };
 
   systemd.tmpfiles.rules = [
