@@ -202,6 +202,8 @@
     };
   };
 
+  services.crowdsec-firewall-bouncer.enable = true;
+
   systemd.tmpfiles.rules = [
     "d /var/lib/crowdsec 0755 crowdsec crowdsec - -"
     "d /var/log/traefik 0755 traefik fossorial - -"
