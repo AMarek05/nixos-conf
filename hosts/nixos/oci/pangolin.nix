@@ -168,6 +168,10 @@
     sopsFile = ../../../secrets/serv.yaml;
   };
 
+  sops.secrets."cscli_enroll_key" = {
+    sopsFile = ../../../secrets/serv.yaml;
+  };
+
   sops.age.sshKeyPaths = [ "/var/lib/sops-nix/age_key" ];
 
   services.crowdsec = {
@@ -178,7 +182,11 @@
       "crowdsecurity/traefik"
     ];
     settings = {
-      config.api.server.enable = true;
+      config.api.server = {
+        enable = true;
+        online_client.credentials_path = "/var/lib/crowdsec/data/online_api_credentials.yaml";
+      };
+      console.enrollKeyFile = config.sops.secrets."cscli_enroll_key".path;
       acquisitions = [
         {
           source = "file";
