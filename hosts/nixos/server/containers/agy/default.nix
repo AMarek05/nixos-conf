@@ -54,7 +54,13 @@ in
     owner = user;
   };
 
-  services.git-wrapper.secretName = "agy-ssh-key";
+  services.git-wrapper = {
+    secretName = "agy-ssh-key";
+    signing = {
+      name = "Antigravity";
+      email = "git@amarek.pl";
+    };
+  };
   services.fj-wrapper.secretName = "agy-fj-auth";
   nixosModules.forgejo-mcp.secretName = "agy-fj-auth";
 

@@ -93,6 +93,11 @@ in
     owner = "hermes";
   };
 
+  services.git-wrapper.signing = {
+    name = "Hermes Agent";
+    email = "git@amarek.pl";
+  };
+
   sops.templates."open-webui-env" = {
     owner = "open-webui";
     group = "open-webui";
