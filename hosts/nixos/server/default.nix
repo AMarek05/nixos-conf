@@ -287,6 +287,8 @@ in
       socket = "/run/postgresql";
     };
 
+    settings.service.DISABLE_REGISTRATION = true;
+
     settings.server = {
       DOMAIN = "git.amarek.pl";
       ROOT_URL = "https://git.amarek.pl/";
