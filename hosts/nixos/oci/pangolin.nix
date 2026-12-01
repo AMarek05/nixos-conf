@@ -79,10 +79,31 @@
     config.sops.templates."traefik-cloudflare-env".path
   ];
 
-  services.traefik.staticConfigOptions.entryPoints = {
-    tcp-22.address = ":22/tcp";
-    web.http.middlewares = [ "custom-errors@file" ];
-    websecure.http.middlewares = [ "custom-errors@file" ];
+  services.traefik.staticConfigOptions = {
+    accessLog = {
+      filePath = "/var/log/traefik/access.log";
+      format = "json";
+    };
+    entryPoints = {
+      tcp-22.address = ":22/tcp";
+      web.http.middlewares = [ "custom-errors@file" ];
+      websecure.http.middlewares = [ "custom-errors@file" ];
+    };
+  };
+
+  systemd.services.traefik.serviceConfig = {
+    LogsDirectory = "traefik";
+    LogsDirectoryMode = "0755";
+  };
+
+  services.logrotate.settings."/var/log/traefik/access.log" = {
+    frequency = "daily";
+    rotate = 14;
+    compress = true;
+    delaycompress = true;
+    missingok = true;
+    notifempty = true;
+    postrotate = "${pkgs.systemd}/bin/systemctl kill -s USR1 traefik.service";
   };
 
   services.traefik.staticConfigOptions.providers.http.endpoint =
@@ -151,6 +172,7 @@
 
   services.crowdsec = {
     enable = true;
+    readOnlyPaths = [ "/var/log/traefik" ];
     hub.collections = [
       "crowdsecurity/linux"
       "crowdsecurity/traefik"
@@ -174,6 +196,7 @@
 
   systemd.tmpfiles.rules = [
     "d /var/lib/crowdsec 0755 crowdsec crowdsec - -"
+    "d /var/log/traefik 0755 traefik fossorial - -"
     "d /etc/nixos/secrets 0755 root root - -"
     "d /var/lib/pangolin/config/letsencrypt 0750 traefik fossorial - -"
     "z /var/lib/pangolin/config/letsencrypt/acme.json 0600 traefik fossorial - -"
