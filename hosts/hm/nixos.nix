@@ -24,5 +24,6 @@
   home.packages = with pkgs; [
     vdpauinfo
     custom.jackify
+    custom.f95-library
   ];
 }

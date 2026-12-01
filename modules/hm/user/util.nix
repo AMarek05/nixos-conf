@@ -44,6 +44,7 @@
 
       pkgs.custom.kanban-tail
       pkgs.custom.hermes-chat
+      pkgs.custom.agy-chat
     ];
 
     programs.btop = {
