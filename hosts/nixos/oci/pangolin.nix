@@ -206,7 +206,7 @@
           whitelist = {
             reason = "Nix binary cache is key-protected and normal substitution produces bursts of 404 narinfo misses";
             expression = [
-              "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'cache.amarek.pl'"
+              "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'cache.amarek.pl' && !(evt.Meta.http_status in ['401', '403'])"
             ];
           };
         }
