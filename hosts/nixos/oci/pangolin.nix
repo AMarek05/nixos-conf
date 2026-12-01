@@ -151,11 +151,12 @@
 
   services.crowdsec = {
     enable = true;
+    hub.collections = [
+      "crowdsecurity/linux"
+      "crowdsecurity/traefik"
+    ];
     settings = {
-      config.api = {
-        server.enable = true;
-        client.credentials_path = "/var/lib/crowdsec/lapi-credentials.yaml";
-      };
+      config.api.server.enable = true;
       acquisitions = [
         {
           source = "file";
