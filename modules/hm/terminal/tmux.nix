@@ -142,6 +142,8 @@
         bind -r K resize-pane -U 5
         bind -r L resize-pane -R 5
 
+        bind -n C-b send-prefix
+
         set-option -g detach-on-destroy off
 
         new-session -d -s main
