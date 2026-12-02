@@ -7,7 +7,7 @@
   hmModules = {
     apps = {
       stylix.enable = false;
-      dolphin.enable = false;
+      kdeApps.enable = false;
 
       packages.enable = false;
       forge.enable = false;

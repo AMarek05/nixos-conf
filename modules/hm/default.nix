@@ -22,7 +22,7 @@ lib.my.mkHostModules {
     {
       name = "apps";
       sub = [
-        "dolphin"
+        "kdeApps"
         "forge"
         "nvf"
         "stylix"
