@@ -113,6 +113,12 @@
       extraConfig = ''
         set -ga terminal-overrides ',xterm-ghostty:Tc:SF'
 
+        set -as terminal-features ',tmux-256color:clipboard'
+        set -as terminal-features ',screen-256color:clipboard'
+
+        set -s set-clipboard on
+        set -g allow-passthrough on
+
         bind \\ split-window -v
         bind v split-window -h
 
