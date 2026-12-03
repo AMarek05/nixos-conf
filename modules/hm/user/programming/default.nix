@@ -5,8 +5,6 @@
   ...
 }:
 {
-  imports = [ ./rust.nix ];
-
   config = lib.mkIf (lib.my.isEnabled config "hmModules" "user.programming") {
     home.packages = with pkgs; [
       custom.mmx-cli

@@ -11,7 +11,7 @@ let
   isServer = osConfig.networking.hostName == "nixos-server";
   isGraphical = config.wayland.windowManager.hyprland.enable;
 
-  tpmEnabled = osConfig.nixosModules.security.tpm2.enable;
+  tpmEnabled = lib.my.isEnabled osConfig "nixosModules" "security.tpm2";
 
   pkcs11 = "${pkgs.tpm2-pkcs11}/lib/libtpm2_pkcs11.so";
 in

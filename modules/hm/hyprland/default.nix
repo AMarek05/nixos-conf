@@ -1,5 +1,4 @@
 {
-  inputs,
   lib,
   config,
   pkgs,
@@ -17,16 +16,6 @@ let
     ;
 in
 {
-  imports = [
-    ./binds.nix
-
-    ./display.nix
-    ./windowrules.nix
-    ./animations.nix
-
-    inputs.caelestia-shell.homeManagerModules.default
-  ];
-
   options.hmModules.hyprland = {
     env = mkOption {
       type = types.attrsOf (types.either types.str types.int);
@@ -41,7 +30,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "hyprland") {
     home.activation.hyprmoncfgMonitors = createFile "~/.config/hypr/hyprmoncfg-monitors.lua";
 
     home.file."Pictures/Wallpapers" = {

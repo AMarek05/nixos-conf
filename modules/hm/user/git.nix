@@ -4,13 +4,8 @@
   pkgs,
   ...
 }:
-
-let
-  cfg = config.hmModules.user.git;
-
-in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "user.git") {
     home.packages = with pkgs; [
       git-lfs
     ];

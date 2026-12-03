@@ -43,7 +43,7 @@ in
     default = [ ];
   };
 
-  config = {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "hyprland") {
     hmModules.hyprland.binds = [
       # main
       {

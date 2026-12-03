@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.nixosModules.system.packages.enable {
+  config = lib.mkIf (lib.my.isEnabled config "nixosModules" "system.packages") {
     environment.systemPackages = with pkgs; [
       vim
       git

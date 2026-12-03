@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.nixosModules.system.nix-ld.enable {
+  config = lib.mkIf (lib.my.isEnabled config "nixosModules" "system.nix-ld") {
     programs.nix-ld.enable = true;
     programs.nix-ld.libraries = with pkgs; [
       stdenv.cc.cc.lib
