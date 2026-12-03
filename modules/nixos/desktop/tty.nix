@@ -12,7 +12,7 @@
       enable = true;
       config = {
         font-name = "MartianMono Nerd Font";
-        font-size = 14;
+        font-size = lib.mkDefault 24;
         hwaccel = true;
       };
     };
