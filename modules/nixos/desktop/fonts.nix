@@ -9,6 +9,7 @@
     fonts.packages = with pkgs; [
       nerd-fonts.jetbrains-mono
       nerd-fonts._0xproto
+      nerd-fonts.martian-mono
     ];
 
     i18n = {

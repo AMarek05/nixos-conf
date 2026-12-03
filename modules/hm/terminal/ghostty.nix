@@ -1,7 +1,4 @@
 { config, lib, ... }:
-let
-  cfg = config.hmModules.terminal.ghostty;
-in
 {
   config = lib.mkIf (lib.my.isEnabled config "hmModules" "terminal.ghostty") {
     programs.ghostty = {
@@ -16,8 +13,8 @@ in
 
         clipboard-read = "allow";
 
-        font-family = "0xProto Nerd Font Propo";
-        adjust-cell-height = "-15%";
+        font-family = "MartianMono Nerd Font Propo";
+        # adjust-cell-height = "-15%";
 
         app-notifications = false;
         shell-integration-features = "ssh-env,ssh-terminfo,cursor,sudo,title";

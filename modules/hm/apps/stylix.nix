@@ -56,8 +56,8 @@
 
       fonts = {
         monospace = {
-          package = pkgs.nerd-fonts._0xproto;
-          name = "0xProto Nerd Font";
+          package = pkgs.nerd-fonts.martian-mono;
+          name = "MartianMono Nerd Font";
         };
       };
     };
