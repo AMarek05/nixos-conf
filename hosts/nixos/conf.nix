@@ -7,6 +7,56 @@
 let
   sharedSecrets = inputs.self + "/secrets/nix-shared.yaml";
   hermesSecrets = inputs.self + "/secrets/hermes.yaml";
+
+  nixpkgsUnfree =
+    let
+      np = inputs.nixpkgs;
+      flakeNix = pkgs.writeText "flake.nix" ''
+        {
+          inputs.nixpkgs.url = "path:${np}";
+          outputs = { nixpkgs, ... }: {
+            inherit (nixpkgs) lib nixosModules htmlDocs;
+            legacyPackages = builtins.mapAttrs (
+              system: _:
+              import nixpkgs {
+                inherit system;
+                config.allowUnfree = true;
+              }
+            ) nixpkgs.legacyPackages;
+          };
+        }
+      '';
+      flakeLock = pkgs.writeText "flake.lock" (
+        builtins.toJSON {
+          nodes = {
+            nixpkgs = {
+              locked = {
+                lastModified = np.lastModified;
+                narHash = np.narHash;
+                path = "${np}";
+                type = "path";
+              };
+              original = {
+                path = "${np}";
+                type = "path";
+              };
+            };
+            root = {
+              inputs = {
+                nixpkgs = "nixpkgs";
+              };
+            };
+          };
+          root = "root";
+          version = 7;
+        }
+      );
+    in
+    pkgs.runCommand "nixpkgs-unfree" { } ''
+      mkdir -p $out
+      cp ${flakeNix} $out/flake.nix
+      cp ${flakeLock} $out/flake.lock
+    '';
 in
 {
   sops = {
@@ -47,6 +97,11 @@ in
 
   nix = {
     package = pkgs.lix;
+
+    registry.unfree.to = {
+      type = "path";
+      path = "${nixpkgsUnfree}";
+    };
 
     gc = {
       automatic = true;
