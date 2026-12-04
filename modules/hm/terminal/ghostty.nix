@@ -13,6 +13,7 @@
 
         clipboard-read = "allow";
 
+        font-size = 11.35;
         font-family = "MartianMono Nerd Font Propo";
         # adjust-cell-height = "-15%";
 
