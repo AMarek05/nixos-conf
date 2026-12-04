@@ -9,8 +9,8 @@ let
   hermesSecrets = inputs.self + "/secrets/hermes.yaml";
 
   # Thin wrapper flake around the pinned nixpkgs input with allowUnfree enabled,
-  # so `nix run nixpkgs#<pkg>` / `nix run unfree#<pkg>` work purely without
-  # `--impure`, `NIXPKGS_ALLOW_UNFREE=1`, or extra external flake inputs.
+  # so `nix run unfree#<pkg>` works purely without `--impure`,
+  # `NIXPKGS_ALLOW_UNFREE=1`, or extra external flake inputs.
   nixpkgsUnfree =
     let
       np = inputs.nixpkgs;
@@ -101,15 +101,9 @@ in
   nix = {
     package = pkgs.lix;
 
-    registry = {
-      nixpkgs.to = {
-        type = "path";
-        path = "${nixpkgsUnfree}";
-      };
-      unfree.to = {
-        type = "path";
-        path = "${nixpkgsUnfree}";
-      };
+    registry.unfree.to = {
+      type = "path";
+      path = "${nixpkgsUnfree}";
     };
 
     gc = {
