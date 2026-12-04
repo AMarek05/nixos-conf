@@ -8,9 +8,6 @@ let
   sharedSecrets = inputs.self + "/secrets/nix-shared.yaml";
   hermesSecrets = inputs.self + "/secrets/hermes.yaml";
 
-  # Thin wrapper flake around the pinned nixpkgs input with allowUnfree enabled,
-  # so `nix run unfree#<pkg>` works purely without `--impure`,
-  # `NIXPKGS_ALLOW_UNFREE=1`, or extra external flake inputs.
   nixpkgsUnfree =
     let
       np = inputs.nixpkgs;
