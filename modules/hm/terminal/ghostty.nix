@@ -15,7 +15,7 @@
 
         font-size = 11.35;
         font-family = "MartianMono Nerd Font Propo";
-        # adjust-cell-height = "-15%";
+        adjust-cell-height = "7%";
 
         app-notifications = false;
         shell-integration-features = "ssh-env,ssh-terminfo,cursor,sudo,title";
