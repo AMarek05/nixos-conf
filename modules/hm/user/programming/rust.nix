@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf (lib.my.isEnabled config "hmModules" "user.programming") {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "user.programming.rust") {
     home.packages = with pkgs; [
       cargo
       rustc

@@ -2,7 +2,7 @@
 {
   # Cross-cutting networking config: hostname and extraHosts.
   # Sub-modules (nm, firewall, syncthing, ssh, tools) are auto-imported.
-  config = lib.mkIf config.nixosModules.networking.enable {
+  config = lib.mkIf (lib.my.isEnabled config "nixosModules" "networking") {
 
     services.resolved.enable = true;
 

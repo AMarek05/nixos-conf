@@ -1,12 +1,8 @@
-{
-  lib,
-  inputs,
-  ...
-}:
+{ lib, ... }:
 
 lib.my.mkHostModules {
   namespace = "hmModules";
-  basePath = "${inputs.self}/modules/hm";
+  basePath = ./.;
   entries = [
     {
       name = "user";
@@ -15,7 +11,12 @@ lib.my.mkHostModules {
         "git"
         "ssh"
         "util"
-        "programming"
+        {
+          name = "programming";
+          sub = [
+            "rust"
+          ];
+        }
         "wine"
       ];
     }
@@ -38,14 +39,18 @@ lib.my.mkHostModules {
         }
       ];
     }
-    {
-      name = "caelestia";
-      createOption = false;
-    }
+    "caelestia"
     {
       name = "hyprland";
       sub = [
+        "animations"
+        {
+          name = "binds";
+          createOption = false;
+        }
+        "display"
         "onStart"
+        "windowrules"
       ];
     }
     {

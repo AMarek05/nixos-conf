@@ -7,7 +7,7 @@
   ...
 }:
 let
-  inherit (lib) mkOption mkEnableOption types;
+  inherit (lib) mkOption types;
   cfg = config.hmModules.caelestia;
 
   inputHyprland = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
@@ -34,11 +34,11 @@ let
       });
 in
 {
-  options.hmModules.caelestia = {
-    enable = mkEnableOption "Enable caelestia shell module" // {
-      default = true;
-    };
+  imports = [
+    inputs.caelestia-shell.homeManagerModules.default
+  ];
 
+  options.hmModules.caelestia = {
     # Direct passthrough to programs.caelestia.settings
     settings = mkOption {
       description = "Caelestia shell configuration";
@@ -47,7 +47,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "caelestia") {
     home.packages = [
       inputs.caelestia-shell.inputs.caelestia-cli.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];

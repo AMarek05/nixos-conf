@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.nixosModules.system.user.enable {
+  config = lib.mkIf (lib.my.isEnabled config "nixosModules" "system.user") {
     users.groups.adam = { };
 
     users.users.adam = {

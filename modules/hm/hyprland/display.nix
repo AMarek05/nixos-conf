@@ -26,7 +26,7 @@ in
     };
   };
 
-  config = {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "hyprland.display") {
     hmModules.hyprland.settings = {
       general = {
         gaps_in = 5;

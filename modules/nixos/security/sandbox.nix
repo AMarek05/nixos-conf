@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.nixosModules.security.sandbox.enable {
+  config = lib.mkIf (lib.my.isEnabled config "nixosModules" "security.sandbox") {
     services.flatpak.enable = true;
 
     virtualisation.podman = {

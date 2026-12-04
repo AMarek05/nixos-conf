@@ -2,7 +2,7 @@
 
 lib.my.mkHostModules {
   namespace = "nixosModules";
-  basePath = ../../modules/nixos;
+  basePath = ./.;
   entries = [
     {
       name = "desktop";
@@ -11,6 +11,7 @@ lib.my.mkHostModules {
         "console"
         "fonts"
         "hyprland"
+        "tty"
       ];
     }
     {

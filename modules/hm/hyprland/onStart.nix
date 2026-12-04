@@ -127,7 +127,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "hyprland.onStart") {
     wayland.windowManager.hyprland.extraLuaFiles = {
       "on-start" = rendered;
     };

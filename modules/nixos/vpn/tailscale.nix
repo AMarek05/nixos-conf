@@ -4,11 +4,8 @@
   pkgs,
   ...
 }:
-let
-  cfg = config.nixosModules.vpn.tailscale;
-in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "nixosModules" "vpn.tailscale") {
     services.tailscale = {
       enable = true;
       useRoutingFeatures = "client";

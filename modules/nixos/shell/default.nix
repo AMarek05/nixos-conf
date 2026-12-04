@@ -4,7 +4,7 @@
 # config only.
 { config, lib, ... }:
 {
-  config = lib.mkIf config.nixosModules.shell.enable {
+  config = lib.mkIf (lib.my.isEnabled config "nixosModules" "shell") {
     environment.pathsToLink = [ "/share/zsh/" ];
   };
 }

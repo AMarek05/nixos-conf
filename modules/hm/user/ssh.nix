@@ -10,11 +10,9 @@ let
 
   serverConfig = osConfigs."nixos-server".config;
   isServer = osConfig.networking.hostName == "nixos-server";
-
-  cfg = config.hmModules.user.ssh;
 in
 {
-  config = mkIf (cfg.enable) {
+  config = mkIf (lib.my.isEnabled config "hmModules" "user.ssh") {
     home.activation.ensureSshSockets = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       mkdir -p $HOME/.ssh/sockets
       chmod 700 $HOME/.ssh/sockets

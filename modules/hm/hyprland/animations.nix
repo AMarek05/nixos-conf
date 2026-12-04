@@ -17,10 +17,6 @@ let
 in
 {
   options.hmModules.hyprland.animations = {
-    enable = lib.mkEnableOption "animations" // {
-      default = true;
-    };
-
     curves = lib.mkOption {
       type = lib.types.attrsOf (lib.types.listOf (lib.types.listOf lib.types.float));
       default = { };
@@ -32,7 +28,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (lib.my.isEnabled config "hmModules" "hyprland.animations") {
     # Declarative definition matching your exact snappy speeds
     hmModules.hyprland.animations = {
       curves = {
