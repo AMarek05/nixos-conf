@@ -55,7 +55,7 @@ in
     secretName = "agy-ssh-key";
     signing = {
       name = "Antigravity";
-      email = "git@amarek.pl";
+      email = "agy@amarek.pl";
     };
   };
   nixosModules.forgejo-mcp.secretName = "agy-fj-auth";
