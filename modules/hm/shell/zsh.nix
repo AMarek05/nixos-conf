@@ -25,7 +25,6 @@ in
       nh
       devenv
 
-      forgejo-cli
       gh
 
       custom.install-term
@@ -128,8 +127,6 @@ in
         hermes = "ssh hermes@hermes -t hermes chat";
 
         update-attic = lib.mkIf isServer "sudo systemctl start --no-block update-attic.service && journalctl -fu update-attic.service";
-
-        fj = "${lib.getExe pkgs.forgejo-cli} --host https://git.amarek.pl";
 
         bat = "${lib.getExe pkgs.bat} --decorations=always";
       };

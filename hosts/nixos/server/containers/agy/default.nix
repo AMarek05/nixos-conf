@@ -1,7 +1,7 @@
 # Antigravity CLI Container Guest OS Configuration
 # Runs `agy remote-control serve` inside an isolated systemd-nspawn container
 # so sessions sync across the Google account via antigravity.google while
-# accessing git.amarek.pl through the SOPS-backed git/fj wrappers.
+# accessing git.amarek.pl through the SOPS-backed git wrapper and Forgejo MCP.
 {
   pkgs,
   config,
@@ -20,8 +20,6 @@ let
     builtins.replaceStrings [ "__AGY_IP__" ] [ myIp ] (builtins.readFile ./GEMINI.md)
   );
 
-  forgejoSkill = pkgs.writeText "SKILL.md" (builtins.readFile ./forgejo-skill.md);
-
   mcpConfig = pkgs.writeText "mcp_config.json" (
     builtins.toJSON {
       mcpServers.forgejo = {
@@ -33,7 +31,6 @@ in
 {
   imports = [
     lib.my.modules.gitWrapper
-    lib.my.modules.fjWrapper
     lib.my.modules.forgejoMcpWrapper
   ];
 
@@ -61,7 +58,6 @@ in
       email = "git@amarek.pl";
     };
   };
-  services.fj-wrapper.secretName = "agy-fj-auth";
   nixosModules.forgejo-mcp.secretName = "agy-fj-auth";
 
   # ── NixOS / Container Quirks ────────────────────────────────────────────
@@ -83,11 +79,9 @@ in
     "d ${stateDir}/.gemini/antigravity-cli 0700 ${user} ${user} - -"
     "d ${stateDir}/.gemini/config 0750 ${user} ${user} - -"
     "d ${stateDir}/.gemini/config/skills 0750 ${user} ${user} - -"
-    "d ${stateDir}/.gemini/config/skills/forgejo 0750 ${user} ${user} - -"
 
     "L+ ${stateDir}/.gemini/config/GEMINI.md - ${user} ${user} - ${geminiMd}"
     "L+ ${stateDir}/.gemini/config/mcp_config.json - ${user} ${user} - ${mcpConfig}"
-    "L+ ${stateDir}/.gemini/config/skills/forgejo/SKILL.md - ${user} ${user} - ${forgejoSkill}"
   ];
 
   # ── Antigravity Remote Control Daemon ───────────────────────────────────
@@ -119,7 +113,6 @@ in
 
       path = [
         config.services.git-wrapper.package
-        config.services.fj-wrapper.package
         pkgs.antigravity-cli
         pkgs.bash
         pkgs.coreutils

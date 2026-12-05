@@ -6,7 +6,7 @@ You are running inside a dedicated NixOS `systemd-nspawn` container (`__AGY_IP__
 
 - **Outer isolation:** This `systemd-nspawn` container (`privateUsers`, `privateNetwork`, restricted host firewall) is the sandbox boundary. Do not rely on Antigravity's nested Linux terminal sandbox (`sbox`), which fails on NixOS `/nix/store` read-only symlinks inside user namespaces.
 - **Workspace:** Clone and work under `/var/lib/agy/workspace`.
-- **Managed files:** `~/.gemini/config/GEMINI.md` and `~/.gemini/config/skills/forgejo/SKILL.md` are flake-managed read-only symlinks; edit them in `nixos-conf` instead of modifying them in place.
+- **Managed files:** `~/.gemini/config/GEMINI.md` is a flake-managed read-only symlink; edit it in `nixos-conf` instead of modifying it in place.
 
 ## Forgejo & Git
 
@@ -14,7 +14,7 @@ You are running inside a dedicated NixOS `systemd-nspawn` container (`__AGY_IP__
 - **NixOS flake repo:** `git@amarek.pl:amarek/nixos-conf` — always work on a branch and open a PR; never push directly to `main`.
 - **Tools:**
   - `git` automatically injects the SOPS SSH key, sets author identity, signs commits with SSH, and enables `push.autoSetupRemote`.
-  - Prefer the `forgejo` MCP server tools for Forgejo API operations (repos, issues, PRs, comments); `fj` is also on PATH targeting `https://git.amarek.pl` as a fallback. Never use `gh`.
+  - Use the `forgejo` MCP server tools for Forgejo API operations (repos, issues, PRs, comments); their schemas are self-documenting. Never use `gh`.
 
 ## Hard Limits
 

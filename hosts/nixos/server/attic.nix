@@ -12,7 +12,6 @@ in
   imports = [
     inputs.attic.nixosModules.atticd
     lib.my.modules.gitWrapper
-    lib.my.modules.fjWrapper
   ];
 
   options.services.atticd = {
@@ -90,7 +89,6 @@ in
           ]
           ++ [
             config.services.git-wrapper.package
-            config.services.fj-wrapper.package
           ];
 
         serviceConfig = {

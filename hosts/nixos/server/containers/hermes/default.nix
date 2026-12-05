@@ -31,7 +31,6 @@ in
     inputs.hermes-agent.nixosModules.default
     inputs.sops-nix.nixosModules.sops
     lib.my.modules.gitWrapper
-    lib.my.modules.fjWrapper
     lib.my.modules.forgejoMcpWrapper
     ./dashboard.nix
     ./server.nix
@@ -295,6 +294,8 @@ in
     pkgs.hermes-agent
 
     pkgs.gawk
+
+    pkgs.fd
 
     pkgs.python3
     pkgs.nodejs
