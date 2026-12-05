@@ -31,7 +31,6 @@ in
     inputs.hermes-agent.nixosModules.default
     inputs.sops-nix.nixosModules.sops
     lib.my.modules.gitWrapper
-    lib.my.modules.fjWrapper
     lib.my.modules.forgejoMcpWrapper
     ./dashboard.nix
     ./server.nix
@@ -95,7 +94,10 @@ in
 
   services.git-wrapper.signing = {
     name = "Hermes Agent";
-    email = "git@amarek.pl";
+    # Must be the account's own registered email: Forgejo attributes a commit
+    # to the account owning the author email, and git@amarek.pl is the agy
+    # container's account — shared, it filed our commits under Antigravity.
+    email = "hermes@amarek.pl";
   };
 
   sops.templates."open-webui-env" = {
@@ -292,6 +294,8 @@ in
     pkgs.hermes-agent
 
     pkgs.gawk
+
+    pkgs.fd
 
     pkgs.python3
     pkgs.nodejs
