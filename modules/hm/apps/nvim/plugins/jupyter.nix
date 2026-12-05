@@ -104,11 +104,13 @@
               },
             })
 
-            vim.api.nvim_create_autocmd("BufReadPost", {
+            vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
               group = vim.api.nvim_create_augroup("QuartoIpynbActivate", { clear = true }),
               pattern = "*.ipynb",
               callback = function()
-                require("quarto").activate()
+                vim.schedule(function()
+                  require("quarto").activate()
+                end)
               end,
             })
           '';
