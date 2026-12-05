@@ -8,6 +8,8 @@
   agent = {
     reasoning_effort = "low";
 
+    max_turns = 50;
+
     disabled_toolsets = [
       "computer_use"
       "homeassistant"
