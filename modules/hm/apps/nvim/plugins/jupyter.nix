@@ -113,6 +113,20 @@
                 end)
               end,
             })
+
+            vim.api.nvim_create_autocmd("LspAttach", {
+              group = vim.api.nvim_create_augroup("QuartoBasedpyrightBasic", { clear = true }),
+              callback = function(args)
+                local client = vim.lsp.get_client_by_id(args.data.client_id)
+                local name = vim.api.nvim_buf_get_name(args.buf)
+                if client and client.name == "basedpyright" and name:match("%.ipynb%.otter%.py$") then
+                  client.config.settings = vim.tbl_deep_extend("force", client.config.settings or {}, {
+                    basedpyright = { analysis = { typeCheckingMode = "basic" } },
+                  })
+                  client:notify("workspace/didChangeConfiguration", { settings = client.config.settings })
+                end
+              end,
+            })
           '';
         };
       };
