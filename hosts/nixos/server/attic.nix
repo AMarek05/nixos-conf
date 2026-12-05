@@ -67,11 +67,6 @@ in
         owner = "atticd";
       };
 
-      sops.secrets."fj-auth" = {
-        sopsFile = hermesSecrets;
-        owner = "root";
-      };
-
       systemd.services.update-attic = {
         description = "Update flake.lock, build hosts, and push to git/attic";
 
@@ -158,16 +153,6 @@ in
           done
 
           git push --force origin pulls/flake-update
-
-          echo "Opening Pull Request..."
-          fj pr create \
-            "chore(flake): update lockfile" \
-            --body "Automated flake update and closure cache generation from \`update-attic.service\`." \
-            --head pulls/flake-update \
-            --base main \
-            --cwd "$WORKDIR/repo" \
-            --repo amarek/nixos-conf \
-            || echo "PR likely already exists. Skipping PR creation."
 
           echo "Starting the cleanup..."
           nh clean all --keep 3 --optimise
