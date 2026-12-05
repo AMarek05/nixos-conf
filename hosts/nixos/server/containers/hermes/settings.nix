@@ -14,9 +14,10 @@
       "discord_admin"
     ];
 
-    task_completion_guidance = true;
-    tool_use_enforcement = "auto";
     environment_probe = true;
+
+    task_completion_guidance = false;
+    tool_use_enforcement = false;
   };
 
   discord = {
