@@ -91,8 +91,7 @@
                 enabled = true,
                 languages = { "python", "r", "bash" },
                 diagnostics = {
-                  enabled = true,
-                  triggers = { "BufWritePost" },
+                  enabled = false,
                 },
                 completion = {
                   enabled = true,
