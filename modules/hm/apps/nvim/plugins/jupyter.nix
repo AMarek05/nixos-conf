@@ -65,12 +65,20 @@
         };
 
         jupytext-nvim = {
-          package = pkgs.vimPlugins.jupytext-nvim;
+          package = pkgs.vimUtils.buildVimPlugin {
+            pname = "jupytext-nvim";
+            version = "0.2.0-unstable-2025";
+            src = pkgs.fetchFromGitHub {
+              owner = "goerz";
+              repo = "jupytext.nvim";
+              rev = "2f300e8147ef01a764a6da25533c15ab738e7064";
+              hash = "sha256-NBMCrE9Bsz1YHS6+Ma47hsHT8r2PcwvzUXIXPjx0qrg=";
+            };
+          };
           setup = ''
             require("jupytext").setup({
-              style = "markdown",
-              output_extension = "md",
-              force_ft = "markdown",
+              format = "markdown",
+              update = true,
             })
           '';
         };
