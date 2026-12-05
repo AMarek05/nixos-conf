@@ -15,7 +15,6 @@ lib.my.mkHostModules {
           name = "programming";
           sub = [
             "rust"
-            "jupyter"
           ];
         }
         "wine"

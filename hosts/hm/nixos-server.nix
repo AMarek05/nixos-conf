@@ -10,14 +10,13 @@
       kdeApps.enable = false;
 
       packages.enable = false;
+      nvf.jupyter.enable = false;
     };
 
     caelestia.enable = false;
     hyprland.enable = false;
 
     terminal.ghostty.enable = false;
-
-    user.programming.jupyter.enable = false;
   };
 
   programs.git.signing.key = lib.mkForce "/home/adam/.ssh/git";

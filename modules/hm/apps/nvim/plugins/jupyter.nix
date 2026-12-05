@@ -5,9 +5,13 @@
   ...
 }:
 {
+  options.hmModules.apps.nvf.jupyter.enable = lib.mkEnableOption "apps.nvf.jupyter" // {
+    default = true;
+  };
+
   config = lib.mkIf (
-    lib.my.isEnabled config "hmModules" "user.programming.jupyter"
-    && lib.my.isEnabled config "hmModules" "apps.nvf"
+    lib.my.isEnabled config "hmModules" "apps.nvf.jupyter"
+    && lib.my.isEnabled config "hmModules" "user.programming"
   ) {
     programs.nvf.settings.vim = {
       withPython3 = true;
@@ -21,6 +25,9 @@
       extraPackages = [
         pkgs.python3Packages.jupytext
       ];
+
+      lsp.otter-nvim.enable = true;
+      lazy.plugins."otter-nvim".lazy = false;
 
       utility.images.image-nvim = {
         enable = true;
@@ -67,16 +74,8 @@
           '';
         };
 
-        otter-nvim = {
-          package = pkgs.vimPlugins.otter-nvim;
-          setup = ''
-            require("otter").setup({})
-          '';
-        };
-
         quarto-nvim = {
           package = pkgs.vimPlugins.quarto-nvim;
-          after = [ "otter-nvim" ];
           setup = ''
             require("quarto").setup({
               lspFeatures = {
@@ -228,7 +227,7 @@
     };
 
     home.activation.updateNvimRemotePlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run ${config.programs.nvf.finalPackage}/bin/nvim --headless -c "UpdateRemotePlugins" -c "qall!"
+      ( unset TMUX; run ${config.programs.nvf.finalPackage}/bin/nvim --headless -c "UpdateRemotePlugins" -c "qall!" )
     '';
   };
 }
