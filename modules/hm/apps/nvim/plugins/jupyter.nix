@@ -24,6 +24,7 @@
 
       extraPackages = [
         pkgs.python3Packages.jupytext
+        (pkgs.python3.withPackages (ps: [ ps.ipykernel ]))
       ];
 
       lsp.otter-nvim.enable = true;
@@ -227,6 +228,7 @@
     };
 
     home.activation.updateNvimRemotePlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run mkdir -p "$HOME/.local/share/jupyter/runtime"
       ( unset TMUX; run ${config.programs.nvf.finalPackage}/bin/nvim --headless -c "UpdateRemotePlugins" -c "qall!" )
     '';
   };
