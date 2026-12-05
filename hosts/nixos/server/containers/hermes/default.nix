@@ -98,7 +98,7 @@ in
     # Must be the account's own registered email: Forgejo attributes a commit
     # to the account owning the author email, and git@amarek.pl is the agy
     # container's account — shared, it filed our commits under Antigravity.
-    email = "278452676+amarek-machine@users.noreply.github.com";
+    email = "hermes@amarek.pl";
   };
 
   sops.templates."open-webui-env" = {
