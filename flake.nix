@@ -48,7 +48,7 @@
     };
 
     forge = {
-      url = "git+https://git.amarek.pl/amarek-inc/forge.git?ref=refs/tags/v2.0.0";
+      url = "git+https://git.amarek.pl/amarek-inc/forge.git?ref=refs/tags/v2.1.0";
     };
 
     aagl = {
