@@ -464,11 +464,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795521884,
-        "narHash": "sha256-wvsYkyKsRiXq6meQcwMVKjvPRiaPQN8y+7+JtJ65fpg=",
+        "lastModified": 1796578187,
+        "narHash": "sha256-220sXuVh0h16c18VSaJPcRKYXNGgi0ScoSNy4HcFov8=",
         "ref": "refs/heads/main",
-        "rev": "dd90bde04991acee6d0e45e7a52e7a4db0378c4c",
-        "revCount": 216,
+        "rev": "8674d76271e20d80a7f37d4a6b8b61ae7f039bfd",
+        "revCount": 218,
         "type": "git",
         "url": "https://git.amarek.pl/amarek-inc/forge.git"
       },

@@ -13,8 +13,9 @@
     forge = {
       enable = true;
 
-      githubUser = "AMarek05";
+      flakesRepo = "https://git.amarek.pl/amarek-inc/forge-flakes.git";
       editor = "nvim";
+      autoPull.enable = true;
     };
   };
 }
