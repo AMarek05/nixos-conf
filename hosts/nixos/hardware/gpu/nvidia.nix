@@ -5,7 +5,7 @@
   ...
 }:
 {
-  environment.systemPackages = with pkgs; [ nvtopPackages.nvidia ];
+  environment.systemPackages = with pkgs; [ nvtop ];
 
   nixpkgs.config.cudaSupport = true;
 
