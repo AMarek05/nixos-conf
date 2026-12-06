@@ -88,6 +88,13 @@ in
 
           # Change Autosuggest Key
           bindkey '^ ' autosuggest-accept
+
+          # Report current working directory via OSC 7 so tmux tracks #{pane_path} (including over SSH)
+          _osc7_cwd() {
+            printf '\e]7;file://%s%s\e\\' "''${HOST}" "''${PWD}"
+          }
+          autoload -Uz add-zsh-hook
+          add-zsh-hook precmd _osc7_cwd
         '')
       ];
 

@@ -108,6 +108,17 @@
         }
         pkgs.tmuxPlugins.yank
         pkgs.tmuxPlugins.continuum
+        {
+          plugin = pkgs.custom.tmux-ssh-split;
+          extraConfig = ''
+            set -g @ssh-split-keep-cwd "true"
+            set -g @ssh-split-keep-remote-cwd "true"
+            set -g @ssh-split-strip-cmd "true"
+            set -g @ssh-split-fail "false"
+            set -g @ssh-split-v-key '\'
+            set -g @ssh-split-h-key 'v'
+          '';
+        }
       ];
 
       extraConfig = ''
@@ -118,9 +129,6 @@
 
         set -s set-clipboard on
         set -g allow-passthrough on
-
-        bind \\ split-window -v
-        bind v split-window -h
 
         bind h select-pane -L
         bind j select-pane -D
