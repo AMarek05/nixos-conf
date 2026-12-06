@@ -48,7 +48,7 @@
     };
 
     forge = {
-      url = "git+https://git.amarek.pl/amarek-inc/forge.git";
+      url = "git+https://git.amarek.pl/amarek-inc/forge.git?ref=refs/tags/v2.0.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

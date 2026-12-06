@@ -466,13 +466,14 @@
       "locked": {
         "lastModified": 1796578187,
         "narHash": "sha256-220sXuVh0h16c18VSaJPcRKYXNGgi0ScoSNy4HcFov8=",
-        "ref": "refs/heads/main",
+        "ref": "refs/tags/v2.0.0",
         "rev": "8674d76271e20d80a7f37d4a6b8b61ae7f039bfd",
         "revCount": 218,
         "type": "git",
         "url": "https://git.amarek.pl/amarek-inc/forge.git"
       },
       "original": {
+        "ref": "refs/tags/v2.0.0",
         "type": "git",
         "url": "https://git.amarek.pl/amarek-inc/forge.git"
       }
