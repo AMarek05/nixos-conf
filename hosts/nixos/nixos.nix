@@ -11,7 +11,30 @@
     ./hardware/gpu/nvidia.nix
 
     inputs.aagl.nixosModules.default
+
+    lib.my.modules.koboldcpp
   ];
+
+  services.koboldcpp = {
+    enable = true;
+    # Keep RTX 5080 VRAM free for gaming; start on demand with `systemctl start koboldcpp`.
+    autoStart = false;
+
+    host = "0.0.0.0";
+    port = 5001;
+    openTailscaleFirewall = true;
+
+    contextSize = 16384;
+    quantKv = 1; # q8_0 KV cache
+    useSwa = true;
+    jinja = true;
+
+    model = {
+      repo = "HauhauCS/Gemma4-26B-A4B-Uncensored-HauhauCS-Balanced";
+      file = "Gemma4-26B-A4B-Uncensored-HauhauCS-Balanced-IQ4_XS.gguf";
+      sha256 = "61b277f4dde555fc6c04c9024a9580ef8c83f2f19504f3989a15f95684257426";
+    };
+  };
 
   nixosModules.security.sandbox.enable = true;
   nixosModules.security.tpm2.enable = true;
