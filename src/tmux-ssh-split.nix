@@ -20,6 +20,19 @@ tmuxPlugins.mkTmuxPlugin {
 
   buildInputs = [ bash ];
 
+  # Support two-line prompts (e.g. Powerlevel10k, Starship) in the PS1 fallback
+  # by scanning the last two non-empty lines bottom-up.
+  postPatch = ''
+    substituteInPlace scripts/tmux-ssh-split.sh \
+      --replace-fail \
+        "line=\$(tmux capture-pane -p | sed '/^$/d' | tail -1)" \
+        "while IFS= read -r line; do" \
+      --replace-fail \
+        'echo "Failed to extract path from PS1" >&2' \
+        "done < <(tmux capture-pane -p | sed '/^$/d' | tail -2 | tac)
+  echo \"Failed to extract path from PS1\" >&2"
+  '';
+
   passthru.updateScript = nix-update-script {
     extraArgs = [ "--version=branch" ];
   };
