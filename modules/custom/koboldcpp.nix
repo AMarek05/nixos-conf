@@ -22,6 +22,7 @@ let
     runtimeInputs = [
       pkgs.coreutils
       pkgs.curl
+      pkgs.gawk
     ];
     text = ''
       set -euo pipefail
@@ -53,7 +54,18 @@ let
       fi
 
       part="''${target}.part"
+      url=${lib.escapeShellArg hfUrl}
       echo "Fetching ${cfg.model.repo}/${cfg.model.file} (${cfg.model.revision}) from HuggingFace..."
+
+      auth_args=()
+      if [[ -n "''${HF_TOKEN:-}" ]]; then
+        auth_args=(--header "Authorization: Bearer $HF_TOKEN")
+      fi
+
+      total_bytes="$(
+        curl --head --silent --location "''${auth_args[@]}" "$url" \
+          | awk 'BEGIN{IGNORECASE=1} /^content-length:/ {gsub(/\r/, "", $2); len=$2} END{print len+0}'
+      )"
 
       curl_args=(
         --fail
@@ -64,13 +76,41 @@ let
         --retry-delay 5
         --continue-at -
         --output "$part"
+        "''${auth_args[@]}"
       )
 
-      if [[ -n "''${HF_TOKEN:-}" ]]; then
-        curl_args+=(--header "Authorization: Bearer $HF_TOKEN")
+      curl "''${curl_args[@]}" "$url" &
+      curl_pid=$!
+      trap 'kill "$curl_pid" 2>/dev/null || true' INT TERM
+
+      interval=5
+      prev_bytes=0
+      if [[ -f "$part" ]]; then
+        prev_bytes="$(stat -c%s "$part" 2>/dev/null || echo 0)"
       fi
 
-      curl "''${curl_args[@]}" ${lib.escapeShellArg hfUrl}
+      while kill -0 "$curl_pid" 2>/dev/null; do
+        sleep "$interval" &
+        wait $! 2>/dev/null || true
+        kill -0 "$curl_pid" 2>/dev/null || break
+
+        if [[ -f "$part" ]]; then
+          cur_bytes="$(stat -c%s "$part" 2>/dev/null || echo 0)"
+          speed_mib="$(awk -v d="$((cur_bytes - prev_bytes))" -v t="$interval" 'BEGIN{printf "%.1f", (d / t) / 1048576}')"
+          cur_h="$(numfmt --to=iec-i --suffix=B "$cur_bytes")"
+          if (( total_bytes > 0 )); then
+            pct="$((cur_bytes * 100 / total_bytes))"
+            total_h="$(numfmt --to=iec-i --suffix=B "$total_bytes")"
+            echo "Download progress: ''${cur_h} / ''${total_h} (''${pct}%) @ ''${speed_mib} MiB/s"
+          else
+            echo "Download progress: ''${cur_h} @ ''${speed_mib} MiB/s"
+          fi
+          prev_bytes="$cur_bytes"
+        fi
+      done
+
+      wait "$curl_pid"
+      trap - INT TERM
 
       if [[ -n "$expected_sha" ]]; then
         echo "Verifying sha256 checksum..."
