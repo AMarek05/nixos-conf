@@ -45,15 +45,12 @@ in
     ];
   };
 
-  # Preserve existing /media ext4 disk verbatim (nofail allows staging VM boots without it).
-  fileSystems."/media" = {
-    device = "/dev/disk/by-uuid/6ec56f8e-689b-42fc-8a70-108d77fdeba3";
-    fsType = "ext4";
-    options = [
-      "defaults"
-      "nofail"
-    ];
-  };
+  # Shared media directory on node-01 rootfs for media/arr/manga idmapped bind mounts.
+  systemd.tmpfiles.rules = [
+    "d /var/lib/nix-hypervisor/shared 0755 root root - -"
+    "d /var/lib/nix-hypervisor/shared/media 0775 root root - -"
+    "d /var/lib/nix-hypervisor/shared/media/manga 0775 root root - -"
+  ];
 
   # Ensure host Intel iGPU driver initializes /dev/dri/renderD128 for media LXC QSV passthrough.
   hardware.graphics = {

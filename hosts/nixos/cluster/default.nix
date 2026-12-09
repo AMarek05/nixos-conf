@@ -297,7 +297,7 @@
       };
       mounts = {
         media = {
-          hostPath = "/media";
+          hostPath = "/var/lib/nix-hypervisor/shared/media";
           guestPath = "/media";
           mode = "idmap";
         };
@@ -323,7 +323,7 @@
       };
       mounts = {
         media = {
-          hostPath = "/media";
+          hostPath = "/var/lib/nix-hypervisor/shared/media";
           guestPath = "/media";
           mode = "idmap";
         };
@@ -369,7 +369,7 @@
       ];
       mounts = {
         manga = {
-          hostPath = "/media/manga";
+          hostPath = "/var/lib/nix-hypervisor/shared/media/manga";
           guestPath = "/media/manga";
           mode = "idmap";
         };
