@@ -11,7 +11,7 @@ You are running inside a dedicated NixOS `microvm.nix` QEMU guest (`__AGY_IP__`,
 ## Forgejo & Git
 
 - **Forge host:** `https://git.amarek.pl` (SSH `git@amarek.pl:<owner>/<repo>`).
-- **NixOS flake repo:** `git@amarek.pl:amarek/nixos-conf` — always work on a branch and open a PR; never push directly to `main`.
+- **NixOS flake repo:** `git@amarek.pl:amarek-inc/nixos-conf` — always work on a branch and open a PR; never push directly to `main`.
 - **Commit identity:** `Antigravity <agy@amarek.pl>` — the `agy-agent` account's own registered address. Forgejo attributes a commit by its author email, so a shared address would file these commits under another account.
 - **Tools:**
   - `git` automatically injects the SOPS SSH key, sets author identity, signs commits with SSH, and enables `push.autoSetupRemote`.
