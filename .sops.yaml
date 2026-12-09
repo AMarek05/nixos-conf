@@ -2,41 +2,49 @@ keys:
   # nixos-server host SSH key (currently unused at runtime — see server/default.nix override).
   - &host_ed25519 age1u74rz0d4l5nxqvdrjxkhzhjel9ww9ww8jacv4t7fsr03wcyhs35qcjwp92
   # /var/lib/sops-nix/age_key on nixos-server (ssh-keygen format, ssh-to-age by sops-nix).
-  - &nixos_server_sops_ssh_key age16humsqez84yttsmm9kgw7yejv6a5q44hhgx6ac4praymk88rkdeqeqhfqg
+  - &adam_admin_ssh age16humsqez84yttsmm9kgw7yejv6a5q44hhgx6ac4praymk88rkdeqeqhfqg
   # Per-container native age keys on nixos-server (/var/lib/sops-nix/<name>_key.age).
   - &hermes_key age1yr7pyxdnm8j6uh00tvad622t27wz6q4sv23n374s7cz43e0hkdpq29pgpt
   - &runner_key age1jtcj0d3ucrwwvsyx9hav2jgczc0dswmkpc6j0uskz069dxx625nqz2qtxj
   - &agy_key age1ajd0ed854q3pcjd9e6xvsa5d8lm2yqux9d4rpll9yxpcjkzm6ghs8txwhm
+  # node-specific keys
+  - &ingress_key age1kxtx6x8kp8prl08r7ae7v8nsttn4wt8e28nfauq24z54v96a7u0s8q9ny5
+  - &attic_key age1l7aygcw9tkdta7svh5k5plxk20v82n9cmsv4naj9a0808rgmjqasj4hlpl
+  - &manga_key age1rlnc0ztaa4fgl8kcqg7vz96gxkexv0q2jcguurz0scn9c92zda7qskch39
+  - &rp_key age145mwgpt6yt8p8pq58ftnaphw8lxamyn08t3kxa06567uj2stmc8s3p00gu
+  - &hermes_node_key age10f8sg3s7lautg6d353v3dw70w8xlxdkwsrz3t040hal7eh8f33nsjehuah
+  - &runner_node_key age1yp82dlqe3jpll2uep0j428ajr9zzvg6nd5s3n6yh0pq6s25up5tqvlch6q
+  - &agy_node_key age14uwzvl454gnpn3g9j9v2dm9xku9qxqzp6rppr53wygurymyqtv5q07ghge
+
 
 creation_rules:
+  - path_regex: secrets/cloudflare\.yaml$
+    key_groups:
+      - age: [ *adam_admin_ssh, *host_ed25519, *ingress_key ]
+  - path_regex: secrets/ingress\.yaml$
+    key_groups:
+      - age: [ *adam_admin_ssh, *ingress_key ]
+  - path_regex: secrets/attic\.yaml$
+    key_groups:
+      - age: [ *adam_admin_ssh, *attic_key ]
+  - path_regex: secrets/manga\.yaml$
+    key_groups:
+      - age: [ *adam_admin_ssh, *manga_key ]
+  - path_regex: secrets/rp\.yaml$
+    key_groups:
+      - age: [ *adam_admin_ssh, *rp_key ]
   - path_regex: secrets/hermes\.yaml$
     key_groups:
-      - age:
-          - *host_ed25519
-          - *nixos_server_sops_ssh_key
-          - *hermes_key
+      - age: [ *host_ed25519, *adam_admin_ssh, *hermes_key ]
   - path_regex: secrets/runner\.yaml$
     key_groups:
-      - age:
-          - *host_ed25519
-          - *nixos_server_sops_ssh_key
-          - *runner_key
+      - age: [ *host_ed25519, *adam_admin_ssh, *runner_key, *runner_node_key ]
   - path_regex: secrets/agy\.yaml$
     key_groups:
-      - age:
-          - *host_ed25519
-          - *nixos_server_sops_ssh_key
-          - *agy_key
+      - age: [ *host_ed25519, *adam_admin_ssh, *agy_key, *agy_node_key ]
   - path_regex: secrets/nix-shared\.yaml$
     key_groups:
-      - age:
-          - *host_ed25519
-          - *nixos_server_sops_ssh_key
-          - *agy_key
-          - *runner_key
-          - *hermes_key
+      - age: [ *host_ed25519, *adam_admin_ssh, *agy_key, *runner_key, *hermes_key, *agy_node_key, *hermes_node_key, *runner_node_key ]
   - path_regex: secrets/.*\.yaml$
     key_groups:
-      - age:
-          - *host_ed25519
-          - *nixos_server_sops_ssh_key
+      - age: [ *host_ed25519, *adam_admin_ssh ]
