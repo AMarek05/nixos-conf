@@ -1,6 +1,7 @@
 # Roleplay workload: SillyTavern (with static asset cache headers) + local image-proxy.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -35,6 +36,7 @@ in
   services.image-proxy = {
     enable = true;
     port = 8765;
+    sopsFile = inputs.self + "/secrets/rp.yaml";
     upstream.envFile = config.sops.templates."image-proxy-env".path;
   };
 

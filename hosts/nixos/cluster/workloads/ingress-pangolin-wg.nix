@@ -95,7 +95,7 @@ in
 
     sopsFile = mkOption {
       type = types.path;
-      default = inputs.self + "/secrets/serv.yaml";
+      default = inputs.self + "/secrets/ingress.yaml";
       description = "SOPS file containing `sopsSecretName`.";
     };
 

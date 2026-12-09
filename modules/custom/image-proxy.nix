@@ -47,11 +47,17 @@ in
         description = "Path to an EnvironmentFile containing MINIMAX_API_KEY.";
       };
     };
+
+    sopsFile = lib.mkOption {
+      type = lib.types.path;
+      default = inputs.self + "/secrets/hermes.yaml";
+      description = "SOPS file containing `minimax-api-key`.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     sops.secrets."minimax-api-key" = {
-      sopsFile = inputs.self + "/secrets/hermes.yaml";
+      inherit (cfg) sopsFile;
       owner = cfg.user;
       group = cfg.group;
     };

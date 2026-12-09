@@ -8,7 +8,8 @@
   ...
 }:
 let
-  servSecrets = inputs.self + "/secrets/serv.yaml";
+  cloudflareSecrets = inputs.self + "/secrets/cloudflare.yaml";
+  ingressSecrets = inputs.self + "/secrets/ingress.yaml";
 in
 {
   imports = [
@@ -21,14 +22,14 @@ in
 
     secrets = {
       "cloudflare_dns_key" = {
-        sopsFile = servSecrets;
+        sopsFile = cloudflareSecrets;
         owner = "acme";
         group = "acme";
         mode = "0400";
       };
 
       "newt_env" = {
-        sopsFile = servSecrets;
+        sopsFile = ingressSecrets;
         owner = "root";
         group = "root";
         mode = "0400";

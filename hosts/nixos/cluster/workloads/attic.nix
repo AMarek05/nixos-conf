@@ -6,7 +6,7 @@
   ...
 }:
 let
-  servSecrets = inputs.self + "/secrets/serv.yaml";
+  atticSecrets = inputs.self + "/secrets/attic.yaml";
   atticPort = 8888;
 in
 {
@@ -20,7 +20,7 @@ in
     age.keyFile = "/var/lib/sops-nix/key.age";
 
     secrets."attic_token" = {
-      sopsFile = servSecrets;
+      sopsFile = atticSecrets;
       owner = "atticd";
       group = "atticd";
     };

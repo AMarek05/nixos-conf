@@ -17,7 +17,7 @@
   sops = {
     age.keyFile = "/var/lib/sops-nix/key.age";
     secrets."kavita-token" = {
-      sopsFile = inputs.self + "/secrets/serv.yaml";
+      sopsFile = inputs.self + "/secrets/manga.yaml";
       owner = "kavita";
       group = "manga";
       mode = "0440";
