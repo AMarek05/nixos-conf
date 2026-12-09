@@ -210,6 +210,16 @@
             ];
           };
         }
+        {
+          name = "amarek/whitelist-git-lfs";
+          description = "Whitelist Forgejo Git LFS endpoints (git.amarek.pl) to prevent parallel object downloads from triggering http-crawl-non_statics bans";
+          whitelist = {
+            reason = "Git LFS fetches many distinct extensionless object URLs in parallel, which trips http-crawl-non_statics";
+            expression = [
+              "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'git.amarek.pl' && evt.Meta.http_path contains '/info/lfs/' && !(evt.Meta.http_status in ['401', '403'])"
+            ];
+          };
+        }
       ];
     };
   };
