@@ -1,5 +1,6 @@
-# Ingress workload: cluster-aware Caddy reverse proxy + wildcard ACME + Newt (Pangolin tunnel).
+# Ingress workload: cluster-aware Caddy reverse proxy + wildcard ACME + Pangolin WireGuard/Newt.
 {
+  clusterMeta,
   config,
   inputs,
   lib,
@@ -12,6 +13,7 @@ in
 {
   imports = [
     inputs.nix-hypervisor.nixosModules.utility-ingress
+    ./ingress-pangolin-wg.nix
   ];
 
   sops = {
@@ -34,26 +36,47 @@ in
     };
   };
 
-  services.nix-hypervisor.ingress = {
-    enable = true;
-    acme = {
+  services = {
+    nix-hypervisor.ingress = {
       enable = true;
-      email = "amarek05@pm.me";
-      dnsProvider = "cloudflare";
-      environmentFile = pkgs.writeText "acme-cf-env" ''
-        CLOUDFLARE_PROPAGATION_TIMEOUT=300
-        CLOUDFLARE_POLLING_INTERVAL=5
-        LEGO_DISABLE_CNAME_SUPPORT=true
-      '';
-      credentialFiles = {
-        "CLOUDFLARE_DNS_API_TOKEN_FILE" = config.sops.secrets."cloudflare_dns_key".path;
+      acme = {
+        enable = true;
+        email = "amarek05@pm.me";
+        dnsProvider = "cloudflare";
+        environmentFile = pkgs.writeText "acme-cf-env" ''
+          CLOUDFLARE_PROPAGATION_TIMEOUT=300
+          CLOUDFLARE_POLLING_INTERVAL=5
+          LEGO_DISABLE_CNAME_SUPPORT=true
+        '';
+        credentialFiles = {
+          "CLOUDFLARE_DNS_API_TOKEN_FILE" = config.sops.secrets."cloudflare_dns_key".path;
+        };
       };
     };
-  };
 
-  services.newt = {
-    enable = true;
-    environmentFile = config.sops.secrets."newt_env".path;
+    # Raw WireGuard tunnel to Pangolin/Gerbil + nftables DNAT/SNAT (replaces OPNsense WG).
+    # Populate `address`, `peerPublicKey`, `peerAllowedIPs`, and SOPS `pangolin_wg_key` from
+    # OPNsense, then flip `enable = true` on cutover.
+    pangolinWg = {
+      enable = false;
+      address = "100.89.137.2/24";
+      endpoint = "pangolin.amarek.pl:51820";
+      peerPublicKey = "REPLACE_WITH_PANGOLIN_GERBIL_PUBLIC_KEY";
+      peerAllowedIPs = [ "100.89.137.0/24" ];
+      extraTcpForwards = [
+        {
+          port = 2222;
+          dest = "${clusterMeta.workloads.forgejo.ip}:2222";
+          comment = "forgejo SSH";
+        }
+      ];
+    };
+
+    # Newt runs healthchecks alongside the raw WireGuard tunnel.
+    newt = {
+      enable = true;
+      environmentFile = config.sops.secrets."newt_env".path;
+    };
   };
 
   # Unprivileged LXC already runs inside a user namespace; disable nested PrivateUsers.

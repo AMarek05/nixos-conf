@@ -36,6 +36,8 @@ in
       systemd-boot.enable = true;
       efi.canTouchEfiVariables = true;
     };
+    # Preload wireguard so unprivileged LXC `ingress` can create kernel wg0 in its netns.
+    kernelModules = [ "wireguard" ];
     kernelPackages = lib.mkForce pkgs.linuxPackages;
     kernelParams = [
       "console=tty1"
