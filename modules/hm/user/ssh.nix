@@ -3,15 +3,30 @@
   config,
   osConfig,
   osConfigs,
+  clusterMeta ? null,
   ...
 }:
 let
-  inherit (lib) mkIf mkMerge mapAttrs;
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkMerge
+    mapAttrs
+    optionalAttrs
+    ;
 
+  useCluster = config.hmModules.user.ssh.useClusterHosts;
   serverConfig = osConfigs."nixos-server".config;
   isServer = osConfig.networking.hostName == "nixos-server";
+
+  clusterSsh = if clusterMeta != null then clusterMeta.sshHosts else { };
+  # Expose hypervisor nodes immediately during staging coexistence without colliding with live Proxmox hosts.
+  clusterNodeSsh = lib.filterAttrs (name: _: lib.hasPrefix "node-" name) clusterSsh;
 in
 {
+  options.hmModules.user.ssh.useClusterHosts =
+    mkEnableOption "switch SSH hosts from legacy Proxmox/nixos-server to nix-hypervisor clusterMeta.sshHosts";
+
   config = mkIf (lib.my.isEnabled config "hmModules" "user.ssh") {
     home.activation.ensureSshSockets = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       mkdir -p $HOME/.ssh/sockets
@@ -31,26 +46,6 @@ in
             ControlPersist = "15m";
           };
 
-          "admin" = {
-            HostName = "admin";
-            User = "root";
-          };
-
-          "proxmox" = {
-            HostName = "proxmox";
-            User = "root";
-
-            ProxyJump = "admin";
-          };
-
-          "nixos-server" = {
-            HostName = "nixos-server";
-            User = "adam";
-
-            ProxyJump = "admin";
-            ForwardAgent = true;
-          };
-
           "nixos-oci" = {
             HostName = "amarek.pl";
             User = "adam";
@@ -64,12 +59,38 @@ in
           };
         }
 
-        (mapAttrs (containerName: containerData: {
-          HostName = containerData.localAddress;
-          User = containerName;
+        (optionalAttrs useCluster clusterSsh)
 
-          ProxyJump = lib.mkIf (!isServer) "nixos-server";
-        }) serverConfig.containers)
+        (optionalAttrs (!useCluster) (
+          {
+            "admin" = {
+              HostName = "admin";
+              User = "root";
+            };
+
+            "proxmox" = {
+              HostName = "proxmox";
+              User = "root";
+
+              ProxyJump = "admin";
+            };
+
+            "nixos-server" = {
+              HostName = "nixos-server";
+              User = "adam";
+
+              ProxyJump = "admin";
+              ForwardAgent = true;
+            };
+          }
+          // clusterNodeSsh
+          // (mapAttrs (containerName: containerData: {
+            HostName = containerData.localAddress;
+            User = containerName;
+
+            ProxyJump = lib.mkIf (!isServer) "nixos-server";
+          }) serverConfig.containers)
+        ))
       ];
     };
   };

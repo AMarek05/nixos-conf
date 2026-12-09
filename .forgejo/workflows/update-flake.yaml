@@ -1,0 +1,66 @@
+name: Update Flake & Populate Attic Cache
+
+on:
+  schedule:
+    # Weekly on Sundays at 03:00 UTC (replaces nixos-server's systemd update-attic timer)
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+jobs:
+  update-and-cache:
+    runs-on: nixos
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update flake.lock
+        id: update
+        run: |
+          set -euo pipefail
+          nix flake update
+          if git diff --quiet flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build hosts and push closures to Attic
+        if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+          ATTIC_SERVER: http://10.20.20.13:8888
+        run: |
+          set -euo pipefail
+          if [ -n "${ATTIC_TOKEN:-}" ]; then
+            attic login cluster-attic "$ATTIC_SERVER" "$ATTIC_TOKEN"
+          fi
+
+          TARGETS=(
+            '.#nixosConfigurations.nixos.config.system.build.toplevel'
+            '.#nixosConfigurations.nixos-laptop.config.system.build.toplevel'
+            '.#nixosConfigurations.node-01.config.system.build.toplevel'
+            '.#homeConfigurations."adam@nixos".activationPackage'
+            '.#homeConfigurations."adam@nixos-laptop".activationPackage'
+          )
+
+          for target in "${TARGETS[@]}"; do
+            echo "==> Building $target"
+            nix build -L "$target"
+            if [ -n "${ATTIC_TOKEN:-}" ]; then
+              attic push cluster-attic:nixos-cache ./result
+            fi
+            rm -f ./result
+          done
+
+      - name: Push pulls/flake-update branch
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "Forgejo Actions"
+          git config user.email "noreply@amarek.pl"
+          git switch -C pulls/flake-update
+          git add flake.lock
+          git commit -m "chore(flake): update lockfile and cache closures"
+          git push --force origin pulls/flake-update
