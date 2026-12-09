@@ -227,9 +227,9 @@
             extraSpecialArgs = {
               inherit inputs;
               lib = mkLib nixpkgs;
-              osConfig = nixosCfgs.${name}.config;
+              osConfig = allNixosCfgs.${name}.config;
 
-              osConfigs = nixosCfgs;
+              osConfigs = allNixosCfgs;
               clusterMeta = cluster.meta;
             };
           };
@@ -237,11 +237,16 @@
         nixosCfgs = builtins.mapAttrs mkNixos hosts;
         allNixosCfgs = nixosCfgs // cluster.nixosConfigurations;
 
+        clusterHmHosts = lib.mapAttrs (_: n: {
+          nixpkgs = inputs.nixpkgs;
+          inherit (n) system;
+        }) cluster.meta.nodes;
+
         homeCfgs = builtins.listToAttrs (
           lib.mapAttrsToList (name: hostAttrs: {
             name = "adam@${name}";
             value = mkHm name hostAttrs;
-          }) hosts
+          }) (hosts // clusterHmHosts)
         );
 
         droidCfgs = {
