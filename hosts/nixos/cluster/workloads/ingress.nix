@@ -59,10 +59,10 @@ in
     # OPNsense, then flip `enable = true` on cutover.
     pangolinWg = {
       enable = false;
-      address = "100.89.137.2/24";
+      address = "100.89.128.8/30";
       endpoint = "pangolin.amarek.pl:51820";
-      peerPublicKey = "REPLACE_WITH_PANGOLIN_GERBIL_PUBLIC_KEY";
-      peerAllowedIPs = [ "100.89.137.0/24" ];
+      peerPublicKey = "wNbGEpZg57FN1rMB7Rri79PVi5FIyreNaH9p1GQH02s=";
+      peerAllowedIPs = [ "100.89.128.1/32" ];
       extraTcpForwards = [
         {
           port = 2222;
