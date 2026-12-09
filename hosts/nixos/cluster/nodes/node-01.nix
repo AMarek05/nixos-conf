@@ -14,7 +14,7 @@ in
   imports = [
     inputs.nix-hypervisor.nixosModules.utility-host-oob-tailscale
     ../../default.nix
-    ./node-01-hardware.nix
+    ../../hardware/node-01-hardware.nix
   ];
 
   # Reuse nixos-server's dedicated SOPS key file instead of /etc/ssh host key.
