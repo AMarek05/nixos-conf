@@ -35,7 +35,7 @@ creation_rules:
       - age: [ *adam_admin_ssh, *rp_key ]
   - path_regex: secrets/hermes\.yaml$
     key_groups:
-      - age: [ *host_ed25519, *adam_admin_ssh, *hermes_key ]
+      - age: [ *host_ed25519, *adam_admin_ssh, *hermes_key, *hermes_node_key ]
   - path_regex: secrets/runner\.yaml$
     key_groups:
       - age: [ *host_ed25519, *adam_admin_ssh, *runner_key, *runner_node_key ]
