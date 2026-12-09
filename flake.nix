@@ -80,6 +80,12 @@
       inputs.nixpkgs-stable.follows = "nixpkgs-stable";
       inputs.flake-parts.follows = "flake-parts";
     };
+
+    nix-hypervisor = {
+      url = "git+https://git.amarek.pl/amarek-inc/nix-hypervisor.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
   };
 
   outputs =
@@ -194,6 +200,19 @@
             ++ commonImports;
           };
 
+        cluster = inputs.nix-hypervisor.lib.mkCluster {
+          inherit inputs overlays lib;
+          pkgsConfig.allowUnfree = true;
+          sharedHostModules = [
+            inputs.sops-nix.nixosModules.sops
+          ];
+          sharedGuestModules = [
+            inputs.sops-nix.nixosModules.sops
+            ./hosts/nixos/cluster/common/guest-base.nix
+          ];
+          clusterConfig = import ./hosts/nixos/cluster/default.nix;
+        };
+
         mkHm =
           name:
           { nixpkgs, system }:
@@ -211,10 +230,12 @@
               osConfig = nixosCfgs.${name}.config;
 
               osConfigs = nixosCfgs;
+              clusterMeta = cluster.meta;
             };
           };
 
         nixosCfgs = builtins.mapAttrs mkNixos hosts;
+        allNixosCfgs = nixosCfgs // cluster.nixosConfigurations;
 
         homeCfgs = builtins.listToAttrs (
           lib.mapAttrsToList (name: hostAttrs: {
@@ -240,9 +261,10 @@
           "aarch64-linux"
         ];
 
-        flake.nixosConfigurations = nixosCfgs;
+        flake.nixosConfigurations = allNixosCfgs;
         flake.homeConfigurations = homeCfgs;
         flake.nixOnDroidConfigurations = droidCfgs;
+        flake.deploy = cluster.deploy;
 
         perSystem =
           { system, ... }:
@@ -273,6 +295,8 @@
               '';
           in
           {
+            checks = cluster.checks.${system} or { };
+
             packages =
               pkgs.custom
               // lib.optionalAttrs (system == "x86_64-linux") {
