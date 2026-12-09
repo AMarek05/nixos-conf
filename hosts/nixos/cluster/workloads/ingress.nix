@@ -59,7 +59,8 @@ in
     # OPNsense, then flip `enable = true` on cutover.
     pangolinWg = {
       enable = false;
-      address = "100.89.128.8/30";
+      # Use /32 (100.89.128.8 is the network address of a /30); RouteTable="main" routes 100.89.128.1/32 over wg-pangolin.
+      address = "100.89.128.8/32";
       endpoint = "pangolin.amarek.pl:51820";
       peerPublicKey = "wNbGEpZg57FN1rMB7Rri79PVi5FIyreNaH9p1GQH02s=";
       peerAllowedIPs = [ "100.89.128.1/32" ];

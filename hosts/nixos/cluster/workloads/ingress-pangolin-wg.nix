@@ -156,6 +156,8 @@ in
         };
         wireguardConfig = {
           PrivateKeyFile = config.sops.secrets.${cfg.sopsSecretName}.path;
+          # Install kernel routes for all peer AllowedIPs (systemd-networkd does not add them by default).
+          RouteTable = "main";
         };
         wireguardPeers = [
           {
